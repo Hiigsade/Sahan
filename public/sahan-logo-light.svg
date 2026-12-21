@@ -1,0 +1,14 @@
+<svg width="240" height="64" viewBox="0 0 240 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="240" height="64" rx="14" fill="#FFFFFF" />
+  <!-- Viewfinder-Aperture Mark -->
+  <path d="M18 22V17C18 15.8954 18.8954 15 20 15H25" stroke="#09090B" stroke-width="3" stroke-linecap="round" />
+  <path d="M43 15H48C49.1046 15 50 15.8954 50 17V22" stroke="#09090B" stroke-width="3" stroke-linecap="round" />
+  <path d="M18 42V47C18 48.1046 18.8954 49 20 49H25" stroke="#09090B" stroke-width="3" stroke-linecap="round" />
+  <path d="M43 49H48C49.1046 49 50 48.1046 50 47V42" stroke="#09090B" stroke-width="3" stroke-linecap="round" />
+  <circle cx="34" cy="32" r="10" stroke="#09090B" stroke-width="3" />
+  <path d="M28.5 25L34 22" stroke="#84CC16" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M39.5 39L34 42" stroke="#84CC16" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="34" cy="32" r="3.5" fill="#C8FF1A" stroke="#09090B" stroke-width="1.2" />
+  <!-- Wordmark -->
+  <text x="68" y="41" fill="#09090B" font-family="'Space Grotesk', 'Bricolage Grotesque', system-ui, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.03em">Sahan</text>
+</svg>
