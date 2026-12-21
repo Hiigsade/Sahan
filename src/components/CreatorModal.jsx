@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { copy } from '../data/sahanData';
+import { apiUrl } from '../lib/api';
 
 export function CreatorModal({ creator, lang, onClose }) {
   const [name, setName] = useState('');
@@ -59,7 +60,7 @@ export function CreatorModal({ creator, lang, onClose }) {
     setSubmitError('');
 
     try {
-      const res = await fetch('/api/bookings', {
+      const res = await fetch(apiUrl('/api/bookings'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

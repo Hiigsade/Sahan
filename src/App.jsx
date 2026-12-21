@@ -6,6 +6,7 @@ import { CreatorModal } from './components/CreatorModal';
 import { AiMatchmaker } from './components/AiMatchmaker';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { apiUrl } from './lib/api';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { useAnimatedNumber } from './hooks/useAnimatedNumber';
 import {
@@ -68,7 +69,7 @@ export function App() {
 
   const loadCreators = async () => {
     try {
-      const res = await fetch('/api/creators');
+      const res = await fetch(apiUrl('/api/creators'));
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.creators) && data.creators.length > 0) {

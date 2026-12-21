@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiUrl } from '../lib/api';
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'completed', 'cancelled'];
 const CITIES = ['Hargeisa', 'Berbera', 'Burco', 'Borama'];
@@ -61,7 +62,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
     setError('');
     try {
-      const meRes = await fetch('/api/auth/me', {
+      const meRes = await fetch(apiUrl('/api/auth/me'), {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -77,7 +78,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       setAdminUser(meData.user);
 
       // Verify admin authorization on the protected backend endpoint
-      const overviewRes = await fetch('/api/admin/overview', {
+      const overviewRes = await fetch(apiUrl('/api/admin/overview'), {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -94,8 +95,8 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
       const overviewData = await overviewRes.json();
       const [bookingsRes, creatorsRes] = await Promise.all([
-        fetch('/api/bookings', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/api/creators')
+        fetch(apiUrl('/api/bookings'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/creators'))
       ]);
 
       const bookingsData = await bookingsRes.json();
@@ -138,7 +139,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
   const updateBookingStatus = async (bookingId, status) => {
     try {
-      const res = await fetch(`/api/bookings/${bookingId}`, {
+      const res = await fetch(apiUrl(`/api/bookings/${bookingId}`), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -160,7 +161,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
   const deleteBooking = async (bookingId) => {
     try {
-      const res = await fetch(`/api/bookings/${bookingId}`, {
+      const res = await fetch(apiUrl(`/api/bookings/${bookingId}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${getToken()}` }
       });
@@ -179,7 +180,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
     setCreating(true);
     setError('');
     try {
-      const res = await fetch('/api/creators', {
+      const res = await fetch(apiUrl('/api/creators'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -215,7 +216,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
   const patchCreator = async (creatorId, payload, message) => {
     try {
-      const res = await fetch(`/api/creators/${creatorId}`, {
+      const res = await fetch(apiUrl(`/api/creators/${creatorId}`), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -262,7 +263,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
   const deleteCreator = async (creatorId) => {
     try {
-      const res = await fetch(`/api/creators/${creatorId}`, {
+      const res = await fetch(apiUrl(`/api/creators/${creatorId}`), {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${getToken()}` }
       });

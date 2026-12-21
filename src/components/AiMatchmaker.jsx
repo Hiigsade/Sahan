@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { creators } from '../data/sahanData';
+import { apiUrl } from '../lib/api';
 
 const aiCopy = {
   en: {
@@ -118,7 +119,7 @@ export function AiMatchmaker({ lang, onSelectCreator }) {
     setMessages((prev) => [...prev, userMsg]);
 
     try {
-      const res = await fetch('/api/match', {
+      const res = await fetch(apiUrl('/api/match'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
