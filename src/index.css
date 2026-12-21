@@ -2800,3 +2800,86 @@ section {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* WhatsApp-style Voice Note Player inside AI Matchmaker */
+.ai-msg-voice {
+  padding: 10px 12px 8px;
+  min-width: 224px;
+}
+
+.wa-voice-bubble {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wa-play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--lime);
+  color: #000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.wa-play-btn:hover {
+  background: var(--lime-hover);
+  transform: scale(1.05);
+}
+
+.wa-voice-track {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wa-waveform {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 26px;
+}
+
+.wa-bar {
+  flex: 1;
+  min-width: 3px;
+  border: none;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(161, 161, 170, 0.42);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.wa-bar:hover {
+  background: rgba(200, 255, 26, 0.65);
+}
+
+.wa-bar.is-played {
+  background: var(--lime);
+}
+
+.wa-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.wa-ticks {
+  color: var(--lime);
+  font-weight: 700;
+  letter-spacing: -1px;
+}
