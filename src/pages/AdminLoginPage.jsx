@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiUrl } from '../lib/api';
+import { SahanMark } from '../components/SahanLogo';
 
 function SahanLogoMark({ theme }) {
   return (
@@ -93,8 +94,8 @@ export function AdminLoginPage({ theme, onToggleTheme, onNavigate }) {
             onNavigate('/');
           }}
         >
-          <SahanLogoMark theme={theme} />
-          <span className="brand-word">Sahan</span>
+          <SahanMark size={32} />
+          <span className="brand-word">SAHAN</span>
         </a>
 
         <button

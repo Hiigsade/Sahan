@@ -2883,3 +2883,21 @@ section {
   font-weight: 700;
   letter-spacing: -1px;
 }
+
+
+/* Bold SAHAN Gradient Wordmark (Light & Dark Adaptive) */
+.brand-word {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  background: linear-gradient(90deg, #09090b 0%, #09090b 38%, #a6e600 72%, #c8ff1a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme='dark'] .brand-word {
+  background: linear-gradient(90deg, #ffffff 0%, #ffffff 38%, #c8ff1a 72%, #c8ff1a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

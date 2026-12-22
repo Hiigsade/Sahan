@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiUrl } from '../lib/api';
+import { SahanMark } from '../components/SahanLogo';
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'completed', 'cancelled'];
 const CITIES = ['Hargeisa', 'Berbera', 'Burco', 'Borama'];
@@ -326,8 +327,8 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
                 onNavigate('/');
               }}
             >
-              <SahanLogoMark theme={theme} />
-              <span className="brand-word">Sahan</span>
+              <SahanMark size={28} />
+              <span className="brand-word">SAHAN</span>
             </a>
             <span className="admin-console-pill">Admin Console</span>
           </div>

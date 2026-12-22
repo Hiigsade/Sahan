@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { creators } from '../data/sahanData';
 import { apiUrl } from '../lib/api';
+import { SahanMark } from './SahanLogo';
 
 const aiCopy = {
   en: {
@@ -583,23 +584,7 @@ export function AiMatchmaker({ lang, onSelectCreator }) {
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 64 64"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path d="M12 21V15C12 13.3431 13.3431 12 15 12H21" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M43 12H49C50.6569 12 52 13.3431 52 15V21" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M12 43V49C12 50.6569 13.3431 52 15 52H21" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-          <path d="M43 52H49C50.6569 52 52 50.6569 52 49V43" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-          <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="4.5" />
-          <path d="M25.5 23.5L32 20" stroke="#C8FF1A" strokeWidth="3.5" strokeLinecap="round" />
-          <path d="M38.5 40.5L32 44" stroke="#C8FF1A" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="32" cy="32" r="4.25" fill="#C8FF1A" />
-        </svg>
+        <SahanMark size={20} cutout="var(--surface-2)" />
         <span>{t.launcher}</span>
       </button>
     </div>
