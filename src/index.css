@@ -2901,3 +2901,216 @@ section {
   background-clip: text;
   color: transparent;
 }
+
+
+/* ==================== ROUND 2 POLISH: DARK GRID, VERIFIED BADGE, AI LOGO, REVIEWS & 3D MOTION ==================== */
+
+/* Dark Mode Hero Background Grid Lines (matches light mode!) */
+[data-theme='dark'] .hero-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+  mask-image: radial-gradient(circle at 68% 45%, #000 18%, transparent 82%);
+}
+
+/* Bigger, Clearer Verified Badge */
+.creator-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.verified-check-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #09090b;
+  border: 1.5px solid #09090b;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+[data-theme='dark'] .verified-check-badge {
+  border-color: rgba(200, 255, 26, 0.45);
+  box-shadow: 0 0 10px rgba(200, 255, 26, 0.35);
+}
+
+/* AI Matchmaker Header Logo */
+.ai-header-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Verified Reviews (Review Page + Modal + Admin) */
+.review-page-card {
+  max-width: 500px;
+}
+
+.review-stars-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.review-star-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  font-size: 1.65rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.review-star-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--lime);
+}
+
+.review-star-btn.is-active {
+  background: var(--lime-surface);
+  border-color: var(--lime);
+  color: #84cc16;
+}
+
+[data-theme='dark'] .review-star-btn.is-active {
+  color: var(--lime);
+}
+
+.modal-reviews-section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-reviews-title {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.modal-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-review-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+
+.modal-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+
+.modal-review-stars {
+  color: #84cc16;
+  font-size: 0.86rem;
+  letter-spacing: 1px;
+}
+
+[data-theme='dark'] .modal-review-stars {
+  color: var(--lime);
+}
+
+.modal-review-comment {
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+/* Smooth GPU-Accelerated 3D Depth & Motion Graphics */
+.hero-3d-stage {
+  position: relative;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.hero-3d-orbit {
+  position: absolute;
+  inset: -18px;
+  border-radius: 30px;
+  border: 1px dashed rgba(200, 255, 26, 0.32);
+  pointer-events: none;
+  animation: orbitPulse 7s ease-in-out infinite;
+}
+
+[data-theme='light'] .hero-3d-orbit {
+  border-color: rgba(132, 204, 22, 0.4);
+}
+
+.hero-3d-card {
+  position: relative;
+  transform: rotateX(var(--hero-rx, 0deg)) rotateY(var(--hero-ry, 0deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hero-3d-card:hover {
+  border-color: var(--lime-border);
+}
+
+.hero-3d-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  background: radial-gradient(
+    circle 260px at var(--hero-sx, 50%) var(--hero-sy, 50%),
+    rgba(200, 255, 26, 0.14),
+    transparent 65%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.hero-3d-card:hover .hero-3d-sheen {
+  opacity: 1;
+}
+
+@keyframes orbitPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, -24px) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, -6px, -24px) scale(1.02);
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-3d-orbit {
+    animation: none;
+  }
+  .hero-3d-card {
+    transform: none !important;
+  }
+}

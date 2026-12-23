@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import 'dotenv/config';
@@ -7,6 +8,7 @@ import mongoose from 'mongoose';
 import { requireAdmin, requireAuth } from './backend/middleware/auth.js';
 import { Booking } from './backend/models/Booking.js';
 import { Creator } from './backend/models/Creator.js';
+import { Review } from './backend/models/Review.js';
 import { User } from './backend/models/User.js';
 import { addonOptions, shootPresets } from './src/data/sahanData.js';
 
@@ -490,15 +492,166 @@ app.patch('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next)
       return res.status(400).json({ error: 'Invalid booking status.' });
     }
 
-    const booking = await Booking.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { returnDocument: 'after', runValidators: true }
-    );
-    if (!booking) {
+    const existing = await Booking.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({ error: 'Booking not found.' });
     }
-    return res.json({ booking });
+
+    existing.status = status;
+    // Generate a one-time verified review token when a booking is marked completed
+    if (status === 'completed' && !existing.reviewToken) {
+      existing.reviewToken = crypto.randomBytes(16).toString('hex');
+    }
+    await existing.save();
+
+    return res.json({ booking: existing });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// ==================== VERIFIED REVIEWS & RATINGS ====================
+async function recalculateCreatorRating(creatorObjectId) {
+  const stats = await Review.aggregate([
+    { $match: { creator: creatorObjectId } },
+    {
+      $group: {
+        _id: '$creator',
+        avgRating: { $avg: '$rating' },
+        count: { $sum: 1 }
+      }
+    }
+  ]);
+
+  if (stats.length === 0) {
+    return;
+  }
+
+  await Creator.findByIdAndUpdate(creatorObjectId, {
+    $set: {
+      rating: stats[0].avgRating.toFixed(1),
+      reviews: stats[0].count
+    }
+  });
+}
+
+// Public: fetch verified reviews for a specific creator
+app.get('/api/creators/:id/reviews', async (req, res, next) => {
+  try {
+    const reviews = await Review.find({ creatorSlug: req.params.id })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .select('clientName rating comment bookingRef createdAt')
+      .lean();
+    res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public: verify one-time review link before rendering review form
+app.get('/api/reviews/verify/:bookingRef', async (req, res, next) => {
+  try {
+    const token = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+    const booking = await Booking.findOne({ bookingRef: req.params.bookingRef.trim() }).lean();
+
+    if (!booking || !token || !booking.reviewToken || booking.reviewToken !== token) {
+      return res.status(404).json({ error: 'Invalid or expired review link.' });
+    }
+    if (booking.status !== 'completed') {
+      return res.status(400).json({ error: 'Reviews are only available after a shoot is completed.' });
+    }
+
+    return res.json({
+      booking: {
+        bookingRef: booking.bookingRef,
+        creatorName: booking.creatorName,
+        clientName: booking.clientName,
+        shootDate: booking.shootDate,
+        reviewed: Boolean(booking.reviewed)
+      }
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Public: submit a verified 1-5 star review using the one-time token
+app.post('/api/reviews', async (req, res, next) => {
+  try {
+    const bookingRef = typeof req.body.bookingRef === 'string' ? req.body.bookingRef.trim() : '';
+    const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
+    const rating = Number(req.body.rating);
+    const comment = typeof req.body.comment === 'string' ? req.body.comment.trim().slice(0, 500) : '';
+
+    if (!bookingRef || !token) {
+      return res.status(400).json({ error: 'Review link credentials are missing.' });
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: 'Please select a star rating from 1 to 5.' });
+    }
+
+    const booking = await Booking.findOne({ bookingRef });
+    if (!booking || !booking.reviewToken || booking.reviewToken !== token) {
+      return res.status(404).json({ error: 'Invalid or expired review link.' });
+    }
+    if (booking.status !== 'completed') {
+      return res.status(400).json({ error: 'This shoot has not been marked completed yet.' });
+    }
+    if (booking.reviewed) {
+      return res.status(409).json({ error: 'A review has already been submitted for this booking.' });
+    }
+
+    const review = await Review.create({
+      booking: booking._id,
+      bookingRef: booking.bookingRef,
+      creator: booking.creator,
+      creatorSlug: booking.creatorSlug,
+      clientName: booking.clientName,
+      rating,
+      comment
+    });
+
+    booking.reviewed = true;
+    await booking.save();
+
+    await recalculateCreatorRating(booking.creator);
+
+    return res.status(201).json({ ok: true, review });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'A review has already been submitted for this booking.' });
+    }
+    return next(err);
+  }
+});
+
+// Admin: list all verified reviews
+app.get('/api/admin/reviews', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const reviews = await Review.find()
+      .populate('creator', 'name city')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ reviews });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin: delete a review and recalculate creator rating
+app.delete('/api/reviews/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid review ID format.' });
+    }
+    const deleted = await Review.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Review not found.' });
+    }
+    await Booking.findByIdAndUpdate(deleted.booking, { $set: { reviewed: false } });
+    await recalculateCreatorRating(deleted.creator);
+    return res.json({ ok: true });
   } catch (err) {
     return next(err);
   }

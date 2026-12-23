@@ -413,7 +413,9 @@ export function AiMatchmaker({ lang, onSelectCreator }) {
         <div className="ai-drawer" role="dialog" aria-label={t.title}>
           <div className="ai-header">
             <div className="ai-header-id">
-              <div className="estimator-avatar">S</div>
+              <div className="ai-header-logo">
+                <SahanMark size={26} cutout="var(--surface-2)" />
+              </div>
               <div>
                 <div className="estimator-name">{t.title}</div>
                 <div className="estimator-meta">{t.subtitle}</div>
@@ -562,9 +564,9 @@ export function AiMatchmaker({ lang, onSelectCreator }) {
                 className="ai-input"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={t.placeholder}
+                placeholder=""
                 disabled={loading}
-                aria-label={t.placeholder}
+                aria-label="Message Sahan AI"
               />
               <button
                 type="submit"

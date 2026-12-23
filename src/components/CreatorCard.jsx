@@ -52,10 +52,16 @@ export function CreatorCard({ creator, lang, index, onSelect }) {
           <div className="creator-top">
             <div>
               <h3 className="creator-name">
-                {creator.name}
+                <span>{creator.name}</span>
                 {creator.verified && (
-                  <span className="verified-check" title="Verified creator" aria-label="Verified">
-                    ✓
+                  <span
+                    className="verified-check-badge"
+                    title="Verified by Sahan"
+                    aria-label="Verified by Sahan"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
                   </span>
                 )}
               </h3>

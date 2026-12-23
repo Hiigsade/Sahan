@@ -14,6 +14,7 @@ export function CreatorModal({ creator, lang, onClose }) {
   const [waWarning, setWaWarning] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [clientReviews, setClientReviews] = useState([]);
   const closeBtnRef = useRef(null);
 
   const t = copy[lang];
@@ -30,6 +31,20 @@ export function CreatorModal({ creator, lang, onClose }) {
     setDate('');
     setNotes('');
     setActivePhotoIdx(0);
+    setClientReviews([]);
+    if (!creator) return;
+    let cancelled = false;
+    fetch(apiUrl(`/api/creators/${encodeURIComponent(creator.id)}/reviews`))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.reviews)) {
+          setClientReviews(data.reviews);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [creator]);
 
   useEffect(() => {
@@ -163,6 +178,28 @@ export function CreatorModal({ creator, lang, onClose }) {
               ${creator.rate} {creator.rateUnit[lang]}
             </span>
           </div>
+
+          {clientReviews.length > 0 && (
+            <div className="modal-reviews-section">
+              <div className="modal-reviews-title">
+                {lang === 'en' ? 'Verified Client Reviews' : 'Qiimeynta Macaamiisha'} ({clientReviews.length})
+              </div>
+              <div className="modal-reviews-list">
+                {clientReviews.slice(0, 4).map((rev) => (
+                  <div key={rev._id} className="modal-review-item">
+                    <div className="modal-review-head">
+                      <strong>{rev.clientName}</strong>
+                      <span className="modal-review-stars" aria-label={`${rev.rating} out of 5 stars`}>
+                        {'★'.repeat(rev.rating)}
+                        {'☆'.repeat(5 - rev.rating)}
+                      </span>
+                    </div>
+                    {rev.comment && <p className="modal-review-comment">{rev.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {submitted ? (
             <div className="booking-confirmed" role="status">

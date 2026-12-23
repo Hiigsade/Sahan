@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { heroSlides } from '../data/sahanData';
 
 export function HeroShowcase({ lang }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const tiltRef = useRef(null);
 
   useEffect(() => {
     if (paused) return;
@@ -13,17 +14,44 @@ export function HeroShowcase({ lang }) {
     return () => clearInterval(timer);
   }, [paused]);
 
+  const handleMouseMove = (e) => {
+    const el = tiltRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - py) * 9;
+    const ry = (px - 0.5) * 11;
+    el.style.setProperty('--hero-rx', `${rx.toFixed(2)}deg`);
+    el.style.setProperty('--hero-ry', `${ry.toFixed(2)}deg`);
+    el.style.setProperty('--hero-sx', `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty('--hero-sy', `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handleMouseLeave = () => {
+    setPaused(false);
+    const el = tiltRef.current;
+    if (!el) return;
+    el.style.setProperty('--hero-rx', '0deg');
+    el.style.setProperty('--hero-ry', '0deg');
+  };
+
   const current = heroSlides[activeIdx];
   const prevSlide = () => setActiveIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
   const nextSlide = () => setActiveIdx((prev) => (prev + 1) % heroSlides.length);
 
   return (
-    <div
-      className="hero-visual hero-enter-visual"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div className="viewfinder-frame">
+    <div className="hero-3d-stage">
+      <div className="hero-3d-orbit" aria-hidden="true" />
+      <div
+        ref={tiltRef}
+        className="hero-visual hero-enter-visual hero-3d-card"
+        onMouseEnter={() => setPaused(true)}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div className="hero-3d-sheen" aria-hidden="true" />
+        <div className="viewfinder-frame">
         {/* Animated slide progress segments */}
         <div className="hero-progress-segments" aria-hidden="true">
           {heroSlides.map((slide, idx) => (
@@ -75,6 +103,7 @@ export function HeroShowcase({ lang }) {
         <span className="hero-slide-index">
           0{activeIdx + 1} / 0{heroSlides.length}
         </span>
+      </div>
       </div>
     </div>
   );

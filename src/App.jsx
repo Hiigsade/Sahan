@@ -6,6 +6,7 @@ import { CreatorModal } from './components/CreatorModal';
 import { AiMatchmaker } from './components/AiMatchmaker';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { ReviewPage } from './pages/ReviewPage';
 import { apiUrl } from './lib/api';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { useAnimatedNumber } from './hooks/useAnimatedNumber';
@@ -168,6 +169,18 @@ export function App() {
     { q: t.q2, a: t.a2 },
     { q: t.q3, a: t.a3 }
   ];
+
+  if (pathname.startsWith('/review/')) {
+    const bookingRef = decodeURIComponent(pathname.replace(/^\/review\//, '').split('/')[0] || '');
+    return (
+      <ReviewPage
+        bookingRef={bookingRef}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
+      />
+    );
+  }
 
   if (pathname === '/admin/login' || pathname === '/admin/login/') {
     return <AdminLoginPage theme={theme} onToggleTheme={toggleTheme} onNavigate={navigate} />;

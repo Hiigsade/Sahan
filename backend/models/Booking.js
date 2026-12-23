@@ -56,6 +56,14 @@ const bookingSchema = new mongoose.Schema(
     whatsappError: {
       type: String,
       default: null
+    },
+    reviewToken: {
+      type: String,
+      default: null
+    },
+    reviewed: {
+      type: Boolean,
+      default: false
     }
   },
   { timestamps: true }

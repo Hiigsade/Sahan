@@ -27,6 +27,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [creators, setCreators] = useState([]);
+  const [reviewsList, setReviewsList] = useState([]);
   const [tab, setTab] = useState('bookings');
   const [bookingFilter, setBookingFilter] = useState('all');
   const [bookingSearch, setBookingSearch] = useState('');
@@ -95,13 +96,15 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       }
 
       const overviewData = await overviewRes.json();
-      const [bookingsRes, creatorsRes] = await Promise.all([
+      const [bookingsRes, creatorsRes, reviewsRes] = await Promise.all([
         fetch(apiUrl('/api/bookings'), { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(apiUrl('/api/creators'))
+        fetch(apiUrl('/api/creators')),
+        fetch(apiUrl('/api/admin/reviews'), { headers: { Authorization: `Bearer ${token}` } })
       ]);
 
       const bookingsData = await bookingsRes.json();
       const creatorsData = await creatorsRes.json();
+      const reviewsData = reviewsRes.ok ? await reviewsRes.json() : { reviews: [] };
 
       if (!bookingsRes.ok) throw new Error(bookingsData.error || 'Failed to load bookings.');
       if (!creatorsRes.ok) throw new Error(creatorsData.error || 'Failed to load creators.');
@@ -109,6 +112,7 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       setStats(overviewData.stats);
       setBookings(bookingsData.bookings || []);
       setCreators(creatorsData.creators || []);
+      setReviewsList(reviewsData.reviews || []);
       setAuthState('authorized');
     } catch (err) {
       setError(err.message || 'Failed to load admin console.');
@@ -151,9 +155,45 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not update booking.');
       setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: data.booking.status } : b))
+        prev.map((b) => (b._id === bookingId ? { ...b, ...data.booking } : b))
       );
       showToast(`Booking status updated to ${status}`);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const buildReviewLink = (booking) =>
+    `${window.location.origin}/review/${encodeURIComponent(booking.bookingRef)}?token=${encodeURIComponent(
+      booking.reviewToken || ''
+    )}`;
+
+  const copyReviewLink = async (booking) => {
+    try {
+      await navigator.clipboard.writeText(buildReviewLink(booking));
+      showToast(`Review link copied for ${booking.bookingRef}`);
+    } catch {
+      showToast('Could not copy automatically — open the WhatsApp button to send.');
+    }
+  };
+
+  const buildWhatsAppReviewUrl = (booking) => {
+    const cleanPhone = String(booking.clientPhone || '').replace(/[^\d]/g, '');
+    const msg = `Hi ${booking.clientName}! Thank you for booking ${booking.creatorName} through SAHAN (${booking.bookingRef}). Could you leave a quick verified rating? ${buildReviewLink(booking)}`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const deleteReview = async (reviewId) => {
+    try {
+      const res = await fetch(apiUrl(`/api/reviews/${reviewId}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!res.ok) throw new Error('Could not delete review.');
+      setReviewsList((prev) => prev.filter((r) => r._id !== reviewId));
+      onCreatorsChanged?.();
+      showToast('Review deleted & rating recalculated');
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -405,6 +445,13 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
           </button>
           <button
             type="button"
+            className={`filter-pill ${tab === 'reviews' ? 'active' : ''}`}
+            onClick={() => setTab('reviews')}
+          >
+            Reviews ({reviewsList.length})
+          </button>
+          <button
+            type="button"
             className="btn btn-outline btn-sm"
             style={{ marginLeft: 'auto' }}
             onClick={loadAll}
@@ -456,8 +503,33 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
                       </div>
                       {b.notes && <div className="admin-row-notes">{b.notes}</div>}
                     </div>
-                    <div className="admin-row-actions">
-                      <select
+                      <div className="admin-row-actions">
+                        {b.status === 'completed' && b.reviewToken && (
+                          b.reviewed ? (
+                            <span className="admin-status-badge status-confirmed" style={{ marginLeft: 0 }}>
+                              Reviewed ★
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => copyReviewLink(b)}
+                              >
+                                Copy review link
+                              </button>
+                              <a
+                                href={buildWhatsAppReviewUrl(b)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-primary btn-sm"
+                              >
+                                Send on WhatsApp
+                              </a>
+                            </>
+                          )
+                        )}
+                        <select
                         className="control-select"
                         value={b.status}
                         aria-label={`Status for ${b.bookingRef}`}
@@ -473,6 +545,45 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
                         type="button"
                         className="btn btn-outline btn-sm"
                         onClick={() => deleteBooking(b._id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : tab === 'reviews' ? (
+          <div className="admin-panel-card">
+            <h2 className="admin-subhead">Verified Client Reviews ({reviewsList.length})</h2>
+            {reviewsList.length === 0 ? (
+              <p className="creator-role" style={{ padding: '18px 0' }}>
+                No verified reviews yet. Mark a booking as <strong>completed</strong> to generate a one-time review link for the client!
+              </p>
+            ) : (
+              <div className="admin-list">
+                {reviewsList.map((r) => (
+                  <div key={r._id} className="admin-row">
+                    <div className="admin-row-main">
+                      <div className="admin-row-title">
+                        <strong>{r.clientName}</strong> ·{' '}
+                        <span className="modal-review-stars">
+                          {'★'.repeat(r.rating)}
+                          {'☆'.repeat(5 - r.rating)}
+                        </span>{' '}
+                        ({r.creator?.name || r.creatorSlug})
+                      </div>
+                      <div className="admin-row-meta">
+                        Booking {r.bookingRef}
+                      </div>
+                      {r.comment && <div className="admin-row-notes">{r.comment}</div>}
+                    </div>
+                    <div className="admin-row-actions">
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => deleteReview(r._id)}
                       >
                         Delete
                       </button>
