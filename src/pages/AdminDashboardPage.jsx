@@ -42,11 +42,25 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
   const [newRate, setNewRate] = useState('180');
   const [newGear, setNewGear] = useState('');
   const [newCoverUrl, setNewCoverUrl] = useState('');
+  const [newTiktok, setNewTiktok] = useState('');
+  const [newYoutube, setNewYoutube] = useState('');
+  const [newInstagram, setNewInstagram] = useState('');
+  const [newPortfolio, setNewPortfolio] = useState('');
   const [creating, setCreating] = useState(false);
 
   // Edit Creator inline state
   const [editingId, setEditingId] = useState(null);
-  const [editDraft, setEditDraft] = useState({ name: '', city: 'Hargeisa', specialty: 'photography', rate: '', gear: '' });
+  const [editDraft, setEditDraft] = useState({
+    name: '',
+    city: 'Hargeisa',
+    specialty: 'photography',
+    rate: '',
+    gear: '',
+    tiktok: '',
+    youtube: '',
+    instagram: '',
+    portfolio: ''
+  });
 
   const showToast = (msg) => {
     setToast(msg);
@@ -234,7 +248,13 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
           specialty: newSpecialty,
           rate: Number(newRate),
           gear: newGear.trim(),
-          coverUrl: newCoverUrl.trim() || undefined
+          coverUrl: newCoverUrl.trim() || undefined,
+          socials: {
+            tiktok: newTiktok.trim(),
+            youtube: newYoutube.trim(),
+            instagram: newInstagram.trim(),
+            portfolio: newPortfolio.trim()
+          }
         })
       });
       const data = await res.json();
@@ -244,6 +264,10 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       setNewRoleEn('');
       setNewGear('');
       setNewCoverUrl('');
+      setNewTiktok('');
+      setNewYoutube('');
+      setNewInstagram('');
+      setNewPortfolio('');
       setNewRate('180');
       onCreatorsChanged?.();
       showToast(`Added ${data.creator.name} (starts Unverified)`);
@@ -283,7 +307,11 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       city: creator.city,
       specialty: creator.specialty,
       rate: String(creator.rate),
-      gear: creator.gear
+      gear: creator.gear,
+      tiktok: creator.socials?.tiktok || '',
+      youtube: creator.socials?.youtube || '',
+      instagram: creator.socials?.instagram || '',
+      portfolio: creator.socials?.portfolio || ''
     });
   };
 
@@ -295,7 +323,13 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
         city: editDraft.city,
         specialty: editDraft.specialty,
         rate: Number(editDraft.rate),
-        gear: editDraft.gear.trim()
+        gear: editDraft.gear.trim(),
+        socials: {
+          tiktok: editDraft.tiktok.trim(),
+          youtube: editDraft.youtube.trim(),
+          instagram: editDraft.instagram.trim(),
+          portfolio: editDraft.portfolio.trim()
+        }
       },
       'Creator details saved'
     );
@@ -651,6 +685,34 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
                   value={newCoverUrl}
                   onChange={(e) => setNewCoverUrl(e.target.value)}
                 />
+                <input
+                  className="form-control"
+                  type="url"
+                  placeholder="TikTok URL (optional)"
+                  value={newTiktok}
+                  onChange={(e) => setNewTiktok(e.target.value)}
+                />
+                <input
+                  className="form-control"
+                  type="url"
+                  placeholder="YouTube URL (optional)"
+                  value={newYoutube}
+                  onChange={(e) => setNewYoutube(e.target.value)}
+                />
+                <input
+                  className="form-control"
+                  type="url"
+                  placeholder="Instagram URL (optional)"
+                  value={newInstagram}
+                  onChange={(e) => setNewInstagram(e.target.value)}
+                />
+                <input
+                  className="form-control"
+                  type="url"
+                  placeholder="Portfolio website URL (optional)"
+                  value={newPortfolio}
+                  onChange={(e) => setNewPortfolio(e.target.value)}
+                />
                 <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
                   {creating ? 'Adding...' : '+ Add creator'}
                 </button>
@@ -704,6 +766,34 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
                             className="form-control"
                             value={editDraft.gear}
                             onChange={(e) => setEditDraft((d) => ({ ...d, gear: e.target.value }))}
+                          />
+                          <input
+                            className="form-control"
+                            type="url"
+                            placeholder="TikTok URL"
+                            value={editDraft.tiktok}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, tiktok: e.target.value }))}
+                          />
+                          <input
+                            className="form-control"
+                            type="url"
+                            placeholder="YouTube URL"
+                            value={editDraft.youtube}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, youtube: e.target.value }))}
+                          />
+                          <input
+                            className="form-control"
+                            type="url"
+                            placeholder="Instagram URL"
+                            value={editDraft.instagram}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, instagram: e.target.value }))}
+                          />
+                          <input
+                            className="form-control"
+                            type="url"
+                            placeholder="Portfolio URL"
+                            value={editDraft.portfolio}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, portfolio: e.target.value }))}
                           />
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button type="button" className="btn btn-primary btn-sm" onClick={() => saveEdit(c.id)}>

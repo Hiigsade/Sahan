@@ -672,9 +672,34 @@ app.delete('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next
   }
 });
 
+function sanitizeUrl(value) {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function sanitizeSocials(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  return {
+    tiktok: sanitizeUrl(input.tiktok),
+    youtube: sanitizeUrl(input.youtube),
+    instagram: sanitizeUrl(input.instagram),
+    portfolio: sanitizeUrl(input.portfolio)
+  };
+}
+
 app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const { name, roleEn, roleSo, city, specialty, rate, gear, bioEn, bioSo, coverUrl } = req.body;
+    const { name, roleEn, roleSo, city, specialty, rate, gear, bioEn, bioSo, coverUrl, socials } = req.body;
     if (!name || !city || !specialty || !rate || !gear) {
       return res.status(400).json({ error: 'Name, city, specialty, rate, and gear are required.' });
     }
@@ -707,7 +732,8 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
         so: bioSo?.trim() || 'Xirfadle sawir iyo muuqaal oo la hubiyay.'
       },
       coverUrl: fallbackImg,
-      gallery: [fallbackImg]
+      gallery: [fallbackImg],
+      socials: sanitizeSocials(socials)
     });
 
     return res.status(201).json({ creator });
@@ -722,6 +748,9 @@ app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next)
     const update = {};
     for (const key of allowedFields) {
       if (key in req.body) update[key] = req.body[key];
+    }
+    if ('socials' in req.body) {
+      update.socials = sanitizeSocials(req.body.socials);
     }
     if ('rate' in update) {
       const numericRate = Number(update.rate);

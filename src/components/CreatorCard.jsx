@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { copy } from '../data/sahanData';
+import { SocialLinks } from './SocialLinks';
 
 export function CreatorCard({ creator, lang, index, onSelect }) {
   const cardRef = useRef(null);
@@ -82,6 +83,8 @@ export function CreatorCard({ creator, lang, index, onSelect }) {
               {creator.availableThisWeek ? t.available_badge : t.booked_badge}
             </span>
           </div>
+
+          <SocialLinks socials={creator.socials} creatorName={creator.name} />
         </div>
       </div>
 

@@ -81,6 +81,12 @@ const creatorSchema = new mongoose.Schema(
     gallery: {
       type: [String],
       default: []
+    },
+    socials: {
+      tiktok: { type: String, default: '', trim: true },
+      youtube: { type: String, default: '', trim: true },
+      instagram: { type: String, default: '', trim: true },
+      portfolio: { type: String, default: '', trim: true }
     }
   },
   { timestamps: true }

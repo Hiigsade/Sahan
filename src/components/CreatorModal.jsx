@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { copy } from '../data/sahanData';
 import { apiUrl } from '../lib/api';
+import { SocialLinks } from './SocialLinks';
 
 export function CreatorModal({ creator, lang, onClose }) {
   const [name, setName] = useState('');
@@ -178,6 +179,8 @@ export function CreatorModal({ creator, lang, onClose }) {
               ${creator.rate} {creator.rateUnit[lang]}
             </span>
           </div>
+
+          <SocialLinks socials={creator.socials} creatorName={creator.name} size="md" />
 
           {clientReviews.length > 0 && (
             <div className="modal-reviews-section">
