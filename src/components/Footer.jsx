@@ -9,7 +9,7 @@ export function Footer({ lang }) {
         <div>{t.footer_copy}</div>
         <div className="footer-links">
           <a href="#creators">{t.nav_creators}</a>
-          <a href="#estimator">{t.nav_estimator}</a>
+          <a href="#categories">{t.nav_categories}</a>
           <a href="#packages">{t.footer_terms}</a>
           <a href="tel:+252637747744">{t.footer_contact}</a>
         </div>

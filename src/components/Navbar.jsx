@@ -32,7 +32,6 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
 
         <nav className="nav-links" aria-label="Primary navigation">
           <a href="#creators">{t.nav_creators}</a>
-          <a href="#estimator">{t.nav_estimator}</a>
           <a href="#categories">{t.nav_categories}</a>
           <a href="#packages">{t.nav_packages}</a>
         </nav>
@@ -97,9 +96,6 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
       <div className={`mobile-drawer ${menuOpen ? 'open' : ''}`}>
         <a href="#creators" onClick={() => setMenuOpen(false)}>
           {t.nav_creators}
-        </a>
-        <a href="#estimator" onClick={() => setMenuOpen(false)}>
-          {t.nav_estimator}
         </a>
         <a href="#categories" onClick={() => setMenuOpen(false)}>
           {t.nav_categories}

@@ -3,7 +3,6 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { TelemetryMarquee } from './components/TelemetryMarquee';
 import { CreatorDirectory } from './components/CreatorDirectory';
-import { ShootEstimator } from './components/ShootEstimator';
 import { ServicesShowcase } from './components/ServicesShowcase';
 import { PackagesSection } from './components/PackagesSection';
 import { FaqSection } from './components/FaqSection';
@@ -47,13 +46,6 @@ export function App() {
     setSpecialty('all');
     setCity('all');
     setQuery('');
-  };
-
-  const handleEstimatorMatch = (matchedSpecialty) => {
-    setSpecialty(matchedSpecialty);
-    setCity('all');
-    setQuery('');
-    document.getElementById('creators')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const loadCreators = async () => {
@@ -145,7 +137,6 @@ export function App() {
           onResetFilters={resetFilters}
           onSelectCreator={setSelectedCreator}
         />
-        <ShootEstimator lang={lang} onMatchCreators={handleEstimatorMatch} />
         <ServicesShowcase lang={lang} onSelectSpecialty={setSpecialty} />
         <PackagesSection lang={lang} />
         <FaqSection lang={lang} />

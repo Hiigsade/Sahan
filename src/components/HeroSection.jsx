@@ -49,8 +49,8 @@ export function HeroSection({ lang }) {
               <span>{t.hero_btn_browse}</span>
               <span className="arrow-glyph" aria-hidden="true">→</span>
             </a>
-            <a href="#estimator" className="btn btn-outline">
-              {t.hero_btn_plan}
+            <a href="#packages" className="btn btn-outline">
+              {t.nav_packages}
             </a>
           </div>
 

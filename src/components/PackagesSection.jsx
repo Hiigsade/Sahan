@@ -47,7 +47,7 @@ export function PackagesSection({ lang }) {
                 <li><span className="check">✓</span><span>{t.p2_f4}</span></li>
               </ul>
             </div>
-            <a href="#estimator" className="btn btn-primary">
+            <a href="#creators" className="btn btn-primary">
               {t.p2_btn}
             </a>
           </div>
