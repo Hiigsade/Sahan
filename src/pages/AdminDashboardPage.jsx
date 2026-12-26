@@ -1,73 +1,195 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiUrl } from '../lib/api';
+import { SahanMark } from '../components/SahanLogo';
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'completed', 'cancelled'];
 const CITIES = ['Hargeisa', 'Berbera', 'Burco', 'Borama'];
 const SPECIALTIES = ['photography', 'videography', 'drone', 'events'];
 
-function SahanLogoMark({ theme }) {
-  return (
-    <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M12 21V15C12 13.3431 13.3431 12 15 12H21" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M43 12H49C50.6569 12 52 13.3431 52 15V21" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M12 43V49C12 50.6569 13.3431 52 15 52H21" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M43 52H49C50.6569 52 52 50.6569 52 49V43" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="4" />
-      <path d="M25.5 23.5L32 20" stroke={theme === 'dark' ? '#C8FF1A' : '#84CC16'} strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M38.5 40.5L32 44" stroke={theme === 'dark' ? '#C8FF1A' : '#84CC16'} strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="32" cy="32" r="4.25" fill="#C8FF1A" />
-    </svg>
-  );
+const STATUS_COLORS = {
+  pending: { label: 'Pending', color: '#f59e0b' },
+  confirmed: { label: 'Confirmed', color: '#2563eb' },
+  completed: { label: 'Completed', color: '#22c55e' },
+  cancelled: { label: 'Cancelled', color: '#ef4444' }
+};
+
+function sanitizeCsvCell(val) {
+  const str = String(val ?? '');
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
-export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreatorsChanged }) {
+function getInitials(name, email) {
+  const source = String(name || email || 'AD').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function formatMoney(n) {
+  return `$${Number(n || 0).toLocaleString('en-US')}`;
+}
+
+function NavIcon({ name }) {
+  switch (name) {
+    case 'overview':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'bookings':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+      );
+    case 'creators':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+      );
+    case 'reviews':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      );
+    case 'users':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case 'system':
+      return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      );
+    case 'globe':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+      );
+    case 'logout':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+      );
+    case 'refresh':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M23 4v6h-6" />
+          <path d="M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+      );
+    case 'sun':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      );
+    case 'moon':
+      return (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+export function AdminDashboardPage({
+  theme,
+  onToggleTheme,
+  authToken = '',
+  onClearAuth,
+  onNavigate,
+  onCreatorsChanged
+}) {
   const [authState, setAuthState] = useState('checking'); // 'checking' | 'authorized' | 'forbidden'
   const [adminUser, setAdminUser] = useState(null);
-  const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [creators, setCreators] = useState([]);
-  const [tab, setTab] = useState('bookings');
+  const [reviewsList, setReviewsList] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [health, setHealth] = useState({ ok: true, database: 'unknown' });
+  const [tab, setTab] = useState('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [bookingFilter, setBookingFilter] = useState('all');
   const [bookingSearch, setBookingSearch] = useState('');
+  const [creatorSearch, setCreatorSearch] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
-  // Add Creator form state
+  // Add Creator form state (admin-only creation)
   const [newName, setNewName] = useState('');
   const [newRoleEn, setNewRoleEn] = useState('');
   const [newCity, setNewCity] = useState('Hargeisa');
   const [newSpecialty, setNewSpecialty] = useState('photography');
   const [newRate, setNewRate] = useState('180');
   const [newGear, setNewGear] = useState('');
+  const [newBioEn, setNewBioEn] = useState('');
   const [newCoverUrl, setNewCoverUrl] = useState('');
+  const [newVerified, setNewVerified] = useState(true);
   const [creating, setCreating] = useState(false);
 
   // Edit Creator inline state
   const [editingId, setEditingId] = useState(null);
-  const [editDraft, setEditDraft] = useState({ name: '', city: 'Hargeisa', specialty: 'photography', rate: '', gear: '' });
+  const [editDraft, setEditDraft] = useState({
+    name: '',
+    city: 'Hargeisa',
+    specialty: 'photography',
+    rate: '',
+    gear: ''
+  });
 
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 2800);
   };
 
-  const getToken = () => localStorage.getItem('sahan_admin_token') || '';
+  const getToken = () => authToken || '';
 
   const loadAll = useCallback(async () => {
-    const token = getToken();
+    const token = authToken || '';
     if (!token) {
       onNavigate('/admin/login', { replace: true });
       return;
     }
 
     setError('');
+    setRefreshing(true);
     try {
       const meRes = await fetch(apiUrl('/api/auth/me'), {
         headers: { Authorization: `Bearer ${token}` }
       });
 
       if (meRes.status === 401) {
-        localStorage.removeItem('sahan_admin_token');
+        if (onClearAuth) onClearAuth();
         onNavigate('/admin/login', { replace: true });
         return;
       }
@@ -77,13 +199,12 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
 
       setAdminUser(meData.user);
 
-      // Verify admin authorization on the protected backend endpoint
       const overviewRes = await fetch(apiUrl('/api/admin/overview'), {
         headers: { Authorization: `Bearer ${token}` }
       });
 
       if (overviewRes.status === 401) {
-        localStorage.removeItem('sahan_admin_token');
+        if (onClearAuth) onClearAuth();
         onNavigate('/admin/login', { replace: true });
         return;
       }
@@ -93,35 +214,112 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
         return;
       }
 
-      const overviewData = await overviewRes.json();
-      const [bookingsRes, creatorsRes] = await Promise.all([
+      const [bookingsRes, creatorsRes, reviewsRes, usersRes, healthRes] = await Promise.all([
         fetch(apiUrl('/api/bookings'), { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(apiUrl('/api/creators'))
+        fetch(apiUrl('/api/creators')),
+        fetch(apiUrl('/api/admin/reviews'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/admin/users'), { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(apiUrl('/api/health'))
       ]);
 
       const bookingsData = await bookingsRes.json();
       const creatorsData = await creatorsRes.json();
+      const reviewsData = reviewsRes.ok ? await reviewsRes.json() : { reviews: [] };
+      const usersData = usersRes.ok ? await usersRes.json() : { users: [] };
+      const healthData = healthRes.ok ? await healthRes.json() : { ok: false, database: 'unknown' };
 
       if (!bookingsRes.ok) throw new Error(bookingsData.error || 'Failed to load bookings.');
       if (!creatorsRes.ok) throw new Error(creatorsData.error || 'Failed to load creators.');
 
-      setStats(overviewData.stats);
       setBookings(bookingsData.bookings || []);
       setCreators(creatorsData.creators || []);
+      setReviewsList(reviewsData.reviews || []);
+      setUsersList(usersData.users || []);
+      setHealth(healthData);
       setAuthState('authorized');
     } catch (err) {
       setError(err.message || 'Failed to load admin console.');
+    } finally {
+      setRefreshing(false);
     }
-  }, [onNavigate]);
+  }, [authToken, onClearAuth, onNavigate]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
   const handleLogout = () => {
-    localStorage.removeItem('sahan_admin_token');
+    if (onClearAuth) onClearAuth();
     onNavigate('/admin/login', { replace: true });
   };
+
+  const selectTab = (next) => {
+    setTab(next);
+    setSidebarOpen(false);
+  };
+
+  // Compute rich analytics for Overview & System
+  const analytics = useMemo(() => {
+    const rateBySlug = new Map(creators.map((c) => [c.id, Number(c.rate) || 0]));
+    const getBookingRate = (b) =>
+      Number(b.creator?.rate) || rateBySlug.get(b.creatorSlug) || 0;
+
+    const statusCounts = { pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
+    const statusTotals = { pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
+
+    for (const b of bookings) {
+      const st = STATUS_OPTIONS.includes(b.status) ? b.status : 'pending';
+      const amount = getBookingRate(b);
+      statusCounts[st] += 1;
+      statusTotals[st] += amount;
+    }
+
+    const totalBookings = bookings.length;
+    const pipelineUsd = statusTotals.pending + statusTotals.confirmed + statusTotals.completed;
+    const realizedUsd = statusTotals.completed;
+    const completionRate =
+      totalBookings > 0 ? Math.round((statusCounts.completed / totalBookings) * 100) : 0;
+
+    const totalCreators = creators.length;
+    const verifiedCreators = creators.filter((c) => c.verified).length;
+    const availableCreators = creators.filter((c) => c.availableThisWeek).length;
+    const waitingReview = creators.filter((c) => !c.verified).length;
+
+    const cityRows = CITIES.map((cityName) => {
+      const cityCreators = creators.filter((c) => c.city === cityName);
+      const cityCreatorSlugs = new Set(cityCreators.map((c) => c.id));
+      const cityBookings = bookings.filter(
+        (b) => b.creator?.city === cityName || cityCreatorSlugs.has(b.creatorSlug)
+      );
+      const revenue = cityBookings.reduce((sum, b) => sum + getBookingRate(b), 0);
+      return {
+        city: cityName,
+        creatorsCount: cityCreators.length,
+        shootsCount: cityBookings.length,
+        revenue
+      };
+    });
+
+    const maxCityScore = Math.max(
+      1,
+      ...cityRows.map((r) => r.revenue || r.shootsCount * 100 || r.creatorsCount * 50)
+    );
+
+    return {
+      totalBookings,
+      statusCounts,
+      statusTotals,
+      pipelineUsd,
+      realizedUsd,
+      completionRate,
+      totalCreators,
+      verifiedCreators,
+      availableCreators,
+      waitingReview,
+      cityRows,
+      maxCityScore
+    };
+  }, [bookings, creators]);
 
   const filteredBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
@@ -137,6 +335,62 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
     });
   }, [bookings, bookingFilter, bookingSearch]);
 
+  const filteredCreators = useMemo(() => {
+    const q = creatorSearch.trim().toLowerCase();
+    if (!q) return creators;
+    return creators.filter((c) =>
+      [c.name, c.city, c.specialty, c.gear, c.role?.en]
+        .filter(Boolean)
+        .some((v) => v.toLowerCase().includes(q))
+    );
+  }, [creators, creatorSearch]);
+
+  const exportCsv = (type = 'bookings') => {
+    let csv = '';
+    let filename = 'sahan-bookings.csv';
+
+    if (type === 'creators') {
+      filename = 'sahan-creators.csv';
+      const header = ['ID', 'Name', 'City', 'Specialty', 'Rate USD', 'Gear', 'Verified', 'Available', 'Rating'];
+      const rows = creators.map((c) => [
+        c.id,
+        c.name,
+        c.city,
+        c.specialty,
+        c.rate,
+        c.gear,
+        c.verified ? 'Yes' : 'No',
+        c.availableThisWeek ? 'Yes' : 'No',
+        c.rating || '5.0'
+      ]);
+      csv = [header, ...rows].map((r) => r.map(sanitizeCsvCell).join(',')).join('\n');
+    } else {
+      const header = ['Ref', 'Creator', 'Client', 'Phone', 'Shoot Date', 'Payment', 'Status', 'Notes'];
+      const rows = bookings.map((b) => [
+        b.bookingRef,
+        b.creatorName,
+        b.clientName,
+        b.clientPhone,
+        b.shootDate,
+        b.paymentMethod,
+        b.status,
+        b.notes || ''
+      ]);
+      csv = [header, ...rows].map((r) => r.map(sanitizeCsvCell).join(',')).join('\n');
+    }
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filename}`);
+  };
+
   const updateBookingStatus = async (bookingId, status) => {
     try {
       const res = await fetch(apiUrl(`/api/bookings/${bookingId}`), {
@@ -150,9 +404,45 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not update booking.');
       setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: data.booking.status } : b))
+        prev.map((b) => (b._id === bookingId ? { ...b, ...data.booking } : b))
       );
       showToast(`Booking status updated to ${status}`);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const buildReviewLink = (booking) =>
+    `${window.location.origin}/review/${encodeURIComponent(booking.bookingRef)}?token=${encodeURIComponent(
+      booking.reviewToken || ''
+    )}`;
+
+  const copyReviewLink = async (booking) => {
+    try {
+      await navigator.clipboard.writeText(buildReviewLink(booking));
+      showToast(`Review link copied for ${booking.bookingRef}`);
+    } catch {
+      showToast('Could not copy automatically — open the WhatsApp button to send.');
+    }
+  };
+
+  const buildWhatsAppReviewUrl = (booking) => {
+    const cleanPhone = String(booking.clientPhone || '').replace(/[^\d]/g, '');
+    const msg = `Hi ${booking.clientName}! Thank you for booking ${booking.creatorName} through SAHAN (${booking.bookingRef}). Could you leave a quick verified rating? ${buildReviewLink(booking)}`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const deleteReview = async (reviewId) => {
+    try {
+      const res = await fetch(apiUrl(`/api/reviews/${reviewId}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (!res.ok) throw new Error('Could not delete review.');
+      setReviewsList((prev) => prev.filter((r) => r._id !== reviewId));
+      onCreatorsChanged?.();
+      showToast('Review deleted & rating recalculated');
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -193,7 +483,9 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
           specialty: newSpecialty,
           rate: Number(newRate),
           gear: newGear.trim(),
-          coverUrl: newCoverUrl.trim() || undefined
+          bioEn: newBioEn.trim() || undefined,
+          coverUrl: newCoverUrl.trim() || undefined,
+          verified: newVerified
         })
       });
       const data = await res.json();
@@ -202,10 +494,12 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
       setNewName('');
       setNewRoleEn('');
       setNewGear('');
+      setNewBioEn('');
       setNewCoverUrl('');
       setNewRate('180');
+      setNewVerified(true);
       onCreatorsChanged?.();
-      showToast(`Added ${data.creator.name} (starts Unverified)`);
+      showToast(`Created ${data.creator.name}`);
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -281,8 +575,13 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
     return (
       <div className="admin-auth-shell">
         <div className="admin-auth-main">
-          <div className="admin-auth-card" style={{ textAlign: 'center' }}>
-            <p className="creator-role">Verifying administrator credentials...</p>
+          <div
+            className="sahan-login-loading"
+            role="status"
+            aria-live="polite"
+            aria-label="Verifying administrator credentials"
+          >
+            <span className="sahan-login-spinner" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -297,9 +596,11 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
             <div className="admin-403-code">403</div>
             <h1>Access Denied</h1>
             <p className="admin-auth-sub">
-              Your account ({adminUser?.email}) is signed in with role <strong>{adminUser?.role}</strong>, which does not have administrator permission to view this dashboard.
+              Your account ({adminUser?.email}) is signed in with role{' '}
+              <strong>{adminUser?.role}</strong>, which does not have administrator permission to
+              view this dashboard.
             </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18 }}>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-primary" onClick={() => onNavigate('/')}>
                 Return to marketplace
               </button>
@@ -313,353 +614,802 @@ export function AdminDashboardPage({ theme, onToggleTheme, onNavigate, onCreator
     );
   }
 
+  const navGroups = [
+    {
+      heading: 'Operations',
+      items: [
+        { id: 'overview', label: 'Overview', icon: 'overview' },
+        { id: 'bookings', label: 'Bookings', icon: 'bookings', count: bookings.length }
+      ]
+    },
+    {
+      heading: 'Marketplace',
+      items: [
+        { id: 'creators', label: 'Creators', icon: 'creators', count: creators.length },
+        { id: 'reviews', label: 'Reviews', icon: 'reviews', count: reviewsList.length },
+        { id: 'users', label: 'Users', icon: 'users', count: usersList.length }
+      ]
+    },
+    {
+      heading: 'Platform',
+      items: [{ id: 'system', label: 'System', icon: 'system' }]
+    }
+  ];
+
+  const pageMeta = {
+    overview: {
+      title: 'Overview',
+      subtitle: 'Summary of bookings, creators, and pipeline value.'
+    },
+    bookings: {
+      title: 'Bookings',
+      subtitle: 'Manage pending, confirmed, completed, and cancelled shoots.'
+    },
+    creators: {
+      title: 'Creators',
+      subtitle: 'Only administrators can create and manage photographers and filmmakers.'
+    },
+    reviews: {
+      title: 'Reviews',
+      subtitle: 'Moderate verified client feedback across all cities.'
+    },
+    users: {
+      title: 'Users',
+      subtitle: 'Administrator accounts with access to this console.'
+    },
+    system: {
+      title: 'System',
+      subtitle: 'Live platform status, database mode, and data exports.'
+    }
+  };
+
+  const activeMeta = pageMeta[tab] || pageMeta.overview;
+
   return (
-    <div className="admin-console-shell">
-      <header className="admin-console-header">
-        <div className="container admin-console-header-inner">
-          <div className="admin-console-brand">
-            <a
-              href="/"
-              className="brand"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/');
-              }}
-            >
-              <SahanLogoMark theme={theme} />
-              <span className="brand-word">Sahan</span>
-            </a>
-            <span className="admin-console-pill">Admin Console</span>
+    <div className="adm-shell">
+      {sidebarOpen && (
+        <div
+          className="adm-backdrop"
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`adm-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
+        <div className="adm-sidebar-brand">
+          <a
+            href="/"
+            className="adm-brand-link"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/');
+            }}
+          >
+            <SahanMark size={28} />
+            <span className="brand-word">SAHAN</span>
+          </a>
+        </div>
+
+        <nav className="adm-nav" aria-label="Admin navigation">
+          {navGroups.map((group) => (
+            <div key={group.heading} className="adm-nav-group">
+              <div className="adm-nav-heading">{group.heading}</div>
+              {group.items.map((item) => {
+                const isActive = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`adm-nav-item ${isActive ? 'is-active' : ''}`}
+                    onClick={() => selectTab(item.id)}
+                  >
+                    <span className="adm-nav-item-left">
+                      <NavIcon name={item.icon} />
+                      <span>{item.label}</span>
+                    </span>
+                    {typeof item.count === 'number' && (
+                      <span className="adm-nav-count">{item.count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="adm-sidebar-foot">
+          <a
+            href="/"
+            className="adm-ext-link"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/');
+            }}
+          >
+            <span className="adm-ext-link-left">
+              <NavIcon name="globe" />
+              <span>View live site</span>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </a>
+
+          <div className="adm-profile-card">
+            <div className="adm-avatar">{getInitials(adminUser?.name, adminUser?.email)}</div>
+            <div className="adm-profile-info">
+              <div className="adm-profile-top">
+                <strong className="adm-profile-name">{adminUser?.name || 'Admin'}</strong>
+                <span className="adm-role-badge">ADMIN</span>
+              </div>
+              <div className="adm-profile-email">{adminUser?.email}</div>
+            </div>
           </div>
 
-          <div className="admin-console-actions">
-            <span className="admin-user-chip">{adminUser?.email}</span>
+          <button type="button" className="adm-signout-btn" onClick={handleLogout}>
+            <NavIcon name="logout" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="adm-workspace">
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
             <button
               type="button"
-              className="theme-toggle-btn"
-              onClick={onToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="adm-mobile-menu-btn"
+              aria-label="Open navigation menu"
+              onClick={() => setSidebarOpen((prev) => !prev)}
             >
-              {theme === 'dark' ? '☀' : '☾'}
+              ☰
             </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigate('/')}>
-              View site
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={handleLogout}>
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container admin-console-main">
-        {toast && (
-          <div className="admin-toast" role="status">
-            {toast}
-          </div>
-        )}
-        {error && (
-          <div className="admin-error" role="alert" style={{ marginBottom: 18 }}>
-            {error}
-          </div>
-        )}
-
-        {/* KPI Row */}
-        <section className="admin-kpi-grid" style={{ border: 'none', padding: 0, marginBottom: 28 }}>
-          <div className="admin-kpi-card">
-            <div className="admin-kpi-label">Total Bookings</div>
-            <div className="admin-kpi-value">{stats?.totalBookings ?? bookings.length}</div>
-          </div>
-          <div className="admin-kpi-card">
-            <div className="admin-kpi-label">Pending Confirmation</div>
-            <div className="admin-kpi-value">{stats?.pendingBookings ?? 0}</div>
-          </div>
-          <div className="admin-kpi-card">
-            <div className="admin-kpi-label">Verified Creators</div>
-            <div className="admin-kpi-value">
-              {stats?.verifiedCreators ?? 0} / {stats?.totalCreators ?? creators.length}
+            <div className="adm-breadcrumb">
+              <span>Admin</span>
+              <span className="adm-bc-sep">/</span>
+              <strong>{activeMeta.title}</strong>
             </div>
           </div>
-          <div className="admin-kpi-card">
-            <div className="admin-kpi-label">Booking Pipeline</div>
-            <div className="admin-kpi-value">${stats?.pipelineUsd ?? 0}</div>
+
+          <div className="adm-topbar-actions">
+            <button
+              type="button"
+              className={`adm-icon-btn ${refreshing ? 'is-spinning' : ''}`}
+              aria-label="Refresh data"
+              title="Refresh data"
+              onClick={loadAll}
+            >
+              <NavIcon name="refresh" />
+            </button>
+            <button
+              type="button"
+              className="adm-icon-btn"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={onToggleTheme}
+            >
+              <NavIcon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            <button
+              type="button"
+              className="adm-export-btn"
+              onClick={() => exportCsv(tab === 'creators' ? 'creators' : 'bookings')}
+            >
+              Export CSV
+            </button>
           </div>
-        </section>
+        </header>
 
-        {/* Tabs */}
-        <div className="admin-tabs" style={{ marginBottom: 20 }}>
-          <button
-            type="button"
-            className={`filter-pill ${tab === 'bookings' ? 'active' : ''}`}
-            onClick={() => setTab('bookings')}
-          >
-            Bookings ({bookings.length})
-          </button>
-          <button
-            type="button"
-            className={`filter-pill ${tab === 'creators' ? 'active' : ''}`}
-            onClick={() => setTab('creators')}
-          >
-            Creators ({creators.length})
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            style={{ marginLeft: 'auto' }}
-            onClick={loadAll}
-          >
-            Refresh DB
-          </button>
-        </div>
+        <main className="adm-main">
+          <div className="adm-page-head">
+            <h1>{activeMeta.title}</h1>
+            <p>{activeMeta.subtitle}</p>
+          </div>
 
-        {tab === 'bookings' ? (
-          <div className="admin-panel-card">
-            <div className="admin-toolbar">
-              <div className="filter-pills">
-                {['all', ...STATUS_OPTIONS].map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className={`filter-pill ${bookingFilter === st ? 'active' : ''}`}
-                    onClick={() => setBookingFilter(st)}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="search"
-                className="control-input"
-                placeholder="Search SHN-code, client, or creator..."
-                value={bookingSearch}
-                onChange={(e) => setBookingSearch(e.target.value)}
-              />
+          {toast && (
+            <div className="admin-toast" role="status">
+              {toast}
             </div>
+          )}
+          {error && (
+            <div className="admin-error" role="alert" style={{ marginBottom: 20 }}>
+              {error}
+            </div>
+          )}
 
-            {filteredBookings.length === 0 ? (
-              <p className="creator-role" style={{ padding: '24px 0' }}>
-                No matching bookings found in MongoDB.
-              </p>
-            ) : (
-              <div className="admin-list">
-                {filteredBookings.map((b) => (
-                  <div key={b._id} className="admin-row">
-                    <div className="admin-row-main">
-                      <div className="admin-row-title">
-                        <strong>{b.bookingRef}</strong> · {b.creatorName}
-                        <span className={`admin-status-badge status-${b.status}`}>{b.status}</span>
-                      </div>
-                      <div className="admin-row-meta">
-                        {b.clientName} ({b.clientPhone}) · {b.shootDate} · {b.paymentMethod} ·{' '}
-                        {b.whatsappSent ? 'WhatsApp sent ✓' : 'WhatsApp pending'}
-                      </div>
-                      {b.notes && <div className="admin-row-notes">{b.notes}</div>}
-                    </div>
-                    <div className="admin-row-actions">
-                      <select
-                        className="control-select"
-                        value={b.status}
-                        aria-label={`Status for ${b.bookingRef}`}
-                        onChange={(e) => updateBookingStatus(b._id, e.target.value)}
-                      >
-                        {STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        onClick={() => deleteBooking(b._id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
+          {/* OVERVIEW */}
+          {tab === 'overview' && (
+            <>
+              <section className="adm-kpi-bar" aria-label="Key metrics">
+                <div className="adm-kpi-cell">
+                  <div className="adm-kpi-label">Total bookings</div>
+                  <div className="adm-kpi-value">{analytics.totalBookings}</div>
+                  <div className="adm-kpi-sub">
+                    {analytics.statusCounts.pending} pending · {analytics.statusCounts.confirmed} confirmed
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div className="admin-panel-card">
-              <h2 className="admin-subhead">Add New Creator</h2>
-              <form className="admin-add-form" onSubmit={handleAddCreator}>
-                <input
-                  className="form-control"
-                  placeholder="Creator name"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
-                <input
-                  className="form-control"
-                  placeholder="Role (e.g. Drone Pilot)"
-                  value={newRoleEn}
-                  onChange={(e) => setNewRoleEn(e.target.value)}
-                />
-                <select className="form-control" value={newCity} onChange={(e) => setNewCity(e.target.value)}>
-                  {CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="form-control"
-                  value={newSpecialty}
-                  onChange={(e) => setNewSpecialty(e.target.value)}
-                >
-                  {SPECIALTIES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className="form-control"
-                  type="number"
-                  min="1"
-                  placeholder="Rate USD"
-                  required
-                  value={newRate}
-                  onChange={(e) => setNewRate(e.target.value)}
-                />
-                <input
-                  className="form-control"
-                  placeholder="Primary gear (e.g. Sony FX3)"
-                  required
-                  value={newGear}
-                  onChange={(e) => setNewGear(e.target.value)}
-                />
-                <input
-                  className="form-control"
-                  placeholder="Cover image URL (optional)"
-                  value={newCoverUrl}
-                  onChange={(e) => setNewCoverUrl(e.target.value)}
-                />
-                <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
-                  {creating ? 'Adding...' : '+ Add creator'}
-                </button>
-              </form>
-            </div>
+                </div>
+                <div className="adm-kpi-cell">
+                  <div className="adm-kpi-label">Pipeline value</div>
+                  <div className="adm-kpi-value">{formatMoney(analytics.pipelineUsd)}</div>
+                  <div className="adm-kpi-sub">{formatMoney(analytics.realizedUsd)} realized</div>
+                </div>
+                <div className="adm-kpi-cell">
+                  <div className="adm-kpi-label">Completion rate</div>
+                  <div className="adm-kpi-value">{analytics.completionRate}%</div>
+                  <div className="adm-kpi-sub">
+                    {analytics.statusCounts.completed} completed · {analytics.statusCounts.cancelled} cancelled
+                  </div>
+                </div>
+                <div className="adm-kpi-cell">
+                  <div className="adm-kpi-label">Marketplace supply</div>
+                  <div className="adm-kpi-value">
+                    {analytics.verifiedCreators} / {analytics.totalCreators}
+                  </div>
+                  <div className="adm-kpi-sub">
+                    {analytics.availableCreators} available · {analytics.waitingReview} waiting review
+                  </div>
+                </div>
+              </section>
 
-            <div className="admin-panel-card">
-              <h2 className="admin-subhead">Manage Creators ({creators.length})</h2>
-              <div className="admin-list">
-                {creators.map((c) => {
-                  const isEditing = editingId === c.id;
-                  return (
-                    <div key={c.id} className="admin-row">
-                      {isEditing ? (
-                        <div className="admin-edit-grid">
-                          <input
-                            className="form-control"
-                            value={editDraft.name}
-                            onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
-                          />
-                          <select
-                            className="form-control"
-                            value={editDraft.city}
-                            onChange={(e) => setEditDraft((d) => ({ ...d, city: e.target.value }))}
-                          >
-                            {CITIES.map((city) => (
-                              <option key={city} value={city}>
-                                {city}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            className="form-control"
-                            value={editDraft.specialty}
-                            onChange={(e) => setEditDraft((d) => ({ ...d, specialty: e.target.value }))}
-                          >
-                            {SPECIALTIES.map((sp) => (
-                              <option key={sp} value={sp}>
-                                {sp}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            className="form-control"
-                            type="number"
-                            min="1"
-                            value={editDraft.rate}
-                            onChange={(e) => setEditDraft((d) => ({ ...d, rate: e.target.value }))}
-                          />
-                          <input
-                            className="form-control"
-                            value={editDraft.gear}
-                            onChange={(e) => setEditDraft((d) => ({ ...d, gear: e.target.value }))}
-                          />
-                          <div style={{ display: 'flex', gap: 8 }}>
-                            <button type="button" className="btn btn-primary btn-sm" onClick={() => saveEdit(c.id)}>
-                              Save
-                            </button>
-                            <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditingId(null)}>
-                              Cancel
-                            </button>
+              <section className="adm-analytics-grid">
+                <div className="adm-card">
+                  <div className="adm-card-head">
+                    <h2>Booking status breakdown</h2>
+                    <button
+                      type="button"
+                      className="adm-card-link"
+                      onClick={() => selectTab('bookings')}
+                    >
+                      Open bookings
+                    </button>
+                  </div>
+
+                  <div className="adm-bars-list">
+                    {STATUS_OPTIONS.map((st) => {
+                      const count = analytics.statusCounts[st];
+                      const pct =
+                        analytics.totalBookings > 0
+                          ? Math.round((count / analytics.totalBookings) * 100)
+                          : 0;
+                      const amount = analytics.statusTotals[st];
+                      const meta = STATUS_COLORS[st];
+                      return (
+                        <div key={st} className="adm-bar-row">
+                          <div className="adm-bar-meta">
+                            <span style={{ color: meta.color, fontWeight: 600 }}>
+                              {meta.label}
+                            </span>
+                            <span className="adm-bar-values">
+                              {count} ({pct}%) · {formatMoney(amount)}
+                            </span>
+                          </div>
+                          <div className="adm-bar-track">
+                            <div
+                              className="adm-bar-fill"
+                              style={{
+                                width: `${pct > 0 ? Math.max(4, pct) : 0}%`,
+                                backgroundColor: meta.color
+                              }}
+                            />
                           </div>
                         </div>
-                      ) : (
-                        <>
-                          <div className="admin-row-main">
-                            <div className="admin-row-title">
-                              <strong>{c.name}</strong> · ${c.rate}
-                            </div>
-                            <div className="admin-row-meta">
-                              {c.city} · {c.specialty} · {c.gear}
-                            </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="adm-card">
+                  <div className="adm-card-head">
+                    <h2>Regional supply &amp; demand</h2>
+                    <button
+                      type="button"
+                      className="adm-card-link"
+                      onClick={() => selectTab('creators')}
+                    >
+                      View directory
+                    </button>
+                  </div>
+
+                  <div className="adm-bars-list">
+                    {analytics.cityRows.map((row) => {
+                      const score =
+                        row.revenue || row.shootsCount * 100 || row.creatorsCount * 50;
+                      const pct = Math.min(100, Math.round((score / analytics.maxCityScore) * 100));
+                      return (
+                        <div key={row.city} className="adm-bar-row">
+                          <div className="adm-bar-meta">
+                            <span className="adm-bar-city">{row.city}</span>
+                            <span className="adm-bar-values">
+                              {row.creatorsCount} {row.creatorsCount === 1 ? 'creator' : 'creators'} ·{' '}
+                              {row.shootsCount} {row.shootsCount === 1 ? 'shoot' : 'shoots'} ·{' '}
+                              {formatMoney(row.revenue)}
+                            </span>
                           </div>
-                          <div className="admin-row-actions">
-                            <button
-                              type="button"
-                              className={`filter-pill ${c.verified ? 'active' : ''}`}
-                              onClick={() =>
-                                patchCreator(
-                                  c.id,
-                                  { verified: !c.verified },
-                                  `${c.name} marked as ${!c.verified ? 'Verified' : 'Unverified'}`
-                                )
-                              }
-                            >
-                              {c.verified ? 'Verified ✓' : 'Unverified'}
-                            </button>
-                            <button
-                              type="button"
-                              className={`filter-pill ${c.availableThisWeek ? 'active' : ''}`}
-                              onClick={() =>
-                                patchCreator(
-                                  c.id,
-                                  { availableThisWeek: !c.availableThisWeek },
-                                  `${c.name} marked as ${!c.availableThisWeek ? 'Available' : 'Booked'}`
-                                )
-                              }
-                            >
-                              {c.availableThisWeek ? 'Available' : 'Booked'}
-                            </button>
-                            <button type="button" className="btn btn-outline btn-sm" onClick={() => startEdit(c)}>
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              onClick={() => deleteCreator(c.id)}
-                            >
-                              Delete
-                            </button>
+                          <div className="adm-bar-track">
+                            <div
+                              className="adm-bar-fill is-lime"
+                              style={{ width: `${score > 0 ? Math.max(12, pct) : 0}%` }}
+                            />
                           </div>
-                        </>
-                      )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+
+              <section className="adm-card" style={{ marginTop: 20 }}>
+                <div className="adm-card-head">
+                  <h2>Recent bookings</h2>
+                  <button
+                    type="button"
+                    className="adm-card-link"
+                    onClick={() => selectTab('bookings')}
+                  >
+                    Manage all
+                  </button>
+                </div>
+
+                {bookings.length === 0 ? (
+                  <p className="adm-empty-text">No bookings recorded yet.</p>
+                ) : (
+                  <div className="adm-compact-list">
+                    {bookings.slice(0, 5).map((b) => (
+                      <div key={b._id} className="adm-compact-row">
+                        <div className="adm-compact-main">
+                          <strong>{b.bookingRef}</strong>
+                          <span className="adm-dot-sep">·</span>
+                          <span>{b.creatorName}</span>
+                          <span className={`admin-status-badge status-${b.status}`}>{b.status}</span>
+                        </div>
+                        <div className="adm-compact-meta">
+                          {b.clientName} · {b.shootDate} · {b.paymentMethod}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {/* BOOKINGS */}
+          {tab === 'bookings' && (
+            <div className="adm-card">
+              <div className="admin-toolbar">
+                <div className="filter-pills">
+                  {['all', ...STATUS_OPTIONS].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={`filter-pill ${bookingFilter === st ? 'active' : ''}`}
+                      onClick={() => setBookingFilter(st)}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="search"
+                  className="control-input"
+                  placeholder="Search SHN-code, client, or creator..."
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                />
+              </div>
+
+              {filteredBookings.length === 0 ? (
+                <p className="adm-empty-text">No matching bookings found.</p>
+              ) : (
+                <div className="admin-list">
+                  {filteredBookings.map((b) => (
+                    <div key={b._id} className="admin-row">
+                      <div className="admin-row-main">
+                        <div className="admin-row-title">
+                          <strong>{b.bookingRef}</strong> · {b.creatorName}
+                          <span className={`admin-status-badge status-${b.status}`}>{b.status}</span>
+                        </div>
+                        <div className="admin-row-meta">
+                          {b.clientName} ({b.clientPhone}) · {b.shootDate} · {b.paymentMethod} ·{' '}
+                          {b.whatsappSent ? 'WhatsApp sent ✓' : 'WhatsApp pending'}
+                        </div>
+                        {b.notes && <div className="admin-row-notes">{b.notes}</div>}
+                      </div>
+                      <div className="admin-row-actions">
+                        {b.status === 'completed' && b.reviewToken && (
+                          b.reviewed ? (
+                            <span className="admin-status-badge status-confirmed" style={{ marginLeft: 0 }}>
+                              Reviewed ★
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => copyReviewLink(b)}
+                              >
+                                Copy review link
+                              </button>
+                              <a
+                                href={buildWhatsAppReviewUrl(b)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-primary btn-sm"
+                              >
+                                Send on WhatsApp
+                              </a>
+                            </>
+                          )
+                        )}
+                        <select
+                          className="control-select"
+                          value={b.status}
+                          aria-label={`Status for ${b.bookingRef}`}
+                          onChange={(e) => updateBookingStatus(b._id, e.target.value)}
+                        >
+                          {STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => deleteBooking(b._id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CREATORS (ADMIN-ONLY CREATE) */}
+          {tab === 'creators' && (
+            <div className="adm-stack">
+              <div className="adm-card">
+                <div className="adm-card-head">
+                  <h2>Create New Cameraman / Creator</h2>
+                  <span className="adm-role-badge">Admin only</span>
+                </div>
+                <form className="admin-add-form" onSubmit={handleAddCreator}>
+                  <input
+                    className="form-control"
+                    placeholder="Creator name"
+                    required
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    placeholder="Role (e.g. Drone Pilot)"
+                    value={newRoleEn}
+                    onChange={(e) => setNewRoleEn(e.target.value)}
+                  />
+                  <select className="form-control" value={newCity} onChange={(e) => setNewCity(e.target.value)}>
+                    {CITIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="form-control"
+                    value={newSpecialty}
+                    onChange={(e) => setNewSpecialty(e.target.value)}
+                  >
+                    {SPECIALTIES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="form-control"
+                    type="number"
+                    min="1"
+                    max="50000"
+                    placeholder="Rate USD"
+                    required
+                    value={newRate}
+                    onChange={(e) => setNewRate(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    placeholder="Primary gear (e.g. Sony FX3)"
+                    required
+                    value={newGear}
+                    onChange={(e) => setNewGear(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    placeholder="Short bio (optional)"
+                    value={newBioEn}
+                    onChange={(e) => setNewBioEn(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    placeholder="Cover image URL (optional)"
+                    value={newCoverUrl}
+                    onChange={(e) => setNewCoverUrl(e.target.value)}
+                  />
+                  <label className="adm-check-pill">
+                    <input
+                      type="checkbox"
+                      checked={newVerified}
+                      onChange={(e) => setNewVerified(e.target.checked)}
+                    />
+                    <span>Mark Verified</span>
+                  </label>
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
+                    {creating ? 'Creating...' : '+ Create creator'}
+                  </button>
+                </form>
+              </div>
+
+              <div className="adm-card">
+                <div className="adm-card-head" style={{ flexWrap: 'wrap', gap: 12 }}>
+                  <h2>Directory ({filteredCreators.length})</h2>
+                  <input
+                    type="search"
+                    className="control-input"
+                    style={{ maxWidth: 280 }}
+                    placeholder="Search name, city, or gear..."
+                    value={creatorSearch}
+                    onChange={(e) => setCreatorSearch(e.target.value)}
+                  />
+                </div>
+
+                <div className="admin-list">
+                  {filteredCreators.map((c) => {
+                    const isEditing = editingId === c.id;
+                    return (
+                      <div key={c.id} className="admin-row">
+                        {isEditing ? (
+                          <div className="admin-edit-grid">
+                            <input
+                              className="form-control"
+                              value={editDraft.name}
+                              onChange={(e) => setEditDraft((d) => ({ ...d, name: e.target.value }))}
+                            />
+                            <select
+                              className="form-control"
+                              value={editDraft.city}
+                              onChange={(e) => setEditDraft((d) => ({ ...d, city: e.target.value }))}
+                            >
+                              {CITIES.map((city) => (
+                                <option key={city} value={city}>
+                                  {city}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              className="form-control"
+                              value={editDraft.specialty}
+                              onChange={(e) => setEditDraft((d) => ({ ...d, specialty: e.target.value }))}
+                            >
+                              {SPECIALTIES.map((sp) => (
+                                <option key={sp} value={sp}>
+                                  {sp}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              className="form-control"
+                              type="number"
+                              min="1"
+                              value={editDraft.rate}
+                              onChange={(e) => setEditDraft((d) => ({ ...d, rate: e.target.value }))}
+                            />
+                            <input
+                              className="form-control"
+                              value={editDraft.gear}
+                              onChange={(e) => setEditDraft((d) => ({ ...d, gear: e.target.value }))}
+                            />
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => saveEdit(c.id)}>
+                                Save
+                              </button>
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditingId(null)}>
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="admin-row-main">
+                              <div className="admin-row-title">
+                                <strong>{c.name}</strong> · ${c.rate}
+                              </div>
+                              <div className="admin-row-meta">
+                                {c.city} · {c.specialty} · {c.gear}
+                              </div>
+                            </div>
+                            <div className="admin-row-actions">
+                              <button
+                                type="button"
+                                className={`filter-pill ${c.verified ? 'active' : ''}`}
+                                onClick={() =>
+                                  patchCreator(
+                                    c.id,
+                                    { verified: !c.verified },
+                                    `${c.name} marked as ${!c.verified ? 'Verified' : 'Unverified'}`
+                                  )
+                                }
+                              >
+                                {c.verified ? 'Verified ✓' : 'Unverified'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`filter-pill ${c.availableThisWeek ? 'active' : ''}`}
+                                onClick={() =>
+                                  patchCreator(
+                                    c.id,
+                                    { availableThisWeek: !c.availableThisWeek },
+                                    `${c.name} marked as ${!c.availableThisWeek ? 'Available' : 'Booked'}`
+                                  )
+                                }
+                              >
+                                {c.availableThisWeek ? 'Available' : 'Booked'}
+                              </button>
+                              <button type="button" className="btn btn-outline btn-sm" onClick={() => startEdit(c)}>
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => deleteCreator(c.id)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+
+          {/* REVIEWS */}
+          {tab === 'reviews' && (
+            <div className="adm-card">
+              <div className="adm-card-head">
+                <h2>Verified Client Reviews ({reviewsList.length})</h2>
+              </div>
+              {reviewsList.length === 0 ? (
+                <p className="adm-empty-text">
+                  No verified reviews yet. Mark a booking as <strong>completed</strong> to generate a
+                  one-time review link for the client.
+                </p>
+              ) : (
+                <div className="admin-list">
+                  {reviewsList.map((r) => (
+                    <div key={r._id} className="admin-row">
+                      <div className="admin-row-main">
+                        <div className="admin-row-title">
+                          <strong>{r.clientName}</strong> ·{' '}
+                          <span className="modal-review-stars">
+                            {'★'.repeat(r.rating)}
+                            {'☆'.repeat(5 - r.rating)}
+                          </span>{' '}
+                          ({r.creator?.name || r.creatorSlug})
+                        </div>
+                        <div className="admin-row-meta">Booking {r.bookingRef}</div>
+                        {r.comment && <div className="admin-row-notes">{r.comment}</div>}
+                      </div>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => deleteReview(r._id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* USERS */}
+          {tab === 'users' && (
+            <div className="adm-card">
+              <div className="adm-card-head">
+                <h2>Admin Accounts ({usersList.length})</h2>
+                <span className="adm-role-badge">Admin-only access</span>
+              </div>
+              {usersList.length === 0 ? (
+                <p className="adm-empty-text">No accounts found.</p>
+              ) : (
+                <div className="admin-list">
+                  {usersList.map((u) => (
+                    <div key={u._id} className="admin-row">
+                      <div className="admin-row-main" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div className="adm-avatar">{getInitials(u.name, u.email)}</div>
+                        <div>
+                          <div className="admin-row-title">
+                            <strong>{u.name}</strong>
+                            <span className="adm-role-badge">{String(u.role || 'admin').toUpperCase()}</span>
+                          </div>
+                          <div className="admin-row-meta">{u.email}</div>
+                        </div>
+                      </div>
+                      <div className="admin-row-actions">
+                        <span className="adm-muted-small">
+                          {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Active'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SYSTEM */}
+          {tab === 'system' && (
+            <div className="adm-analytics-grid">
+              <div className="adm-card">
+                <div className="adm-card-head">
+                  <h2>Platform health</h2>
+                </div>
+                <div className="adm-sys-rows">
+                  <div className="adm-sys-row">
+                    <span>API server</span>
+                    <strong className="adm-sys-ok">{health.ok ? 'Online' : 'Offline'}</strong>
+                  </div>
+                  <div className="adm-sys-row">
+                    <span>Database</span>
+                    <strong>{health.database === 'connected' ? 'MongoDB connected' : 'In-memory store'}</strong>
+                  </div>
+                  <div className="adm-sys-row">
+                    <span>Active cities</span>
+                    <strong>{CITIES.join(', ')}</strong>
+                  </div>
+                  <div className="adm-sys-row">
+                    <span>Creator creation</span>
+                    <strong>Admin only</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="adm-card">
+                <div className="adm-card-head">
+                  <h2>Data exports</h2>
+                </div>
+                <p className="adm-empty-text" style={{ marginBottom: 16 }}>
+                  Download clean CSV snapshots of your marketplace records anytime.
+                </p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="adm-export-btn"
+                    onClick={() => exportCsv('bookings')}
+                  >
+                    Export bookings CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => exportCsv('creators')}
+                  >
+                    Export creators CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

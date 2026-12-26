@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroShowcase } from './components/HeroShowcase';
-import { CreatorCard } from './components/CreatorCard';
 import { CreatorModal } from './components/CreatorModal';
 import { AiMatchmaker } from './components/AiMatchmaker';
+import { Footer } from './components/Footer';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { ReviewPage } from './pages/ReviewPage';
+import { PackagesPage } from './pages/PackagesPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { CreatorsEstimatorPage } from './pages/CreatorsEstimatorPage';
+import { AboutPage } from './pages/AboutPage';
 import { apiUrl } from './lib/api';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { useAnimatedNumber } from './hooks/useAnimatedNumber';
 import {
-  addonOptions,
   copy,
   creators as fallbackCreators,
-  shootPresets,
   telemetryTicker
 } from './data/sahanData';
 
@@ -40,9 +43,36 @@ export function App() {
   const [specialty, setSpecialty] = useState('all');
   const [city, setCity] = useState('all');
   const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState('recommended');
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem('sahan_saved_creators');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
   const [pathname, setPathname] = useState(() => window.location.pathname || '/');
   const [selectedCreator, setSelectedCreator] = useState(null);
   const [creatorsList, setCreatorsList] = useState(fallbackCreators);
+  const [authToken, setAuthToken] = useState('');
+  const [loginFocusSignal, setLoginFocusSignal] = useState(0);
+
+  const toggleSaveCreator = useCallback((creatorId) => {
+    setSavedIds((prev) => {
+      const next = prev.includes(creatorId)
+        ? prev.filter((id) => id !== creatorId)
+        : [...prev, creatorId];
+      try {
+        localStorage.setItem('sahan_saved_creators', JSON.stringify(next));
+      } catch {
+        // ignore storage quota failures
+      }
+      return next;
+    });
+  }, []);
 
   const navigate = useCallback((to, { replace = false } = {}) => {
     if (replace) {
@@ -59,6 +89,25 @@ export function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Global shortcut: Ctrl + Shift + L (or Cmd + Shift + L on macOS) opens the login page
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const isL = e.key === 'L' || e.key === 'l' || e.code === 'KeyL';
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && isL) {
+        e.preventDefault();
+        const cur = window.location.pathname || '/';
+        if (cur === '/admin/login' || cur === '/admin/login/' || cur === '/login' || cur === '/login/') {
+          setLoginFocusSignal((n) => n + 1);
+        } else {
+          navigate('/admin/login');
+          setLoginFocusSignal((n) => n + 1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
 
   // Redirect bare /admin to /admin/dashboard (which then redirects to /admin/login if unauthenticated)
   useEffect(() => {
@@ -114,54 +163,15 @@ export function App() {
   const t = copy[lang];
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
-  const filteredCreators = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return creatorsList.filter((c) => {
-      if (specialty !== 'all' && c.specialty !== specialty) return false;
-      if (city !== 'all' && c.city !== city) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.gear.toLowerCase().includes(q) ||
-        c.role[lang].toLowerCase().includes(q) ||
-        c.bio[lang].toLowerCase().includes(q)
-      );
-    });
-  }, [creatorsList, specialty, city, query, lang]);
-
-  const activePreset = useMemo(
-    () => shootPresets.find((p) => p.id === activePresetId) ?? shootPresets[0],
-    [activePresetId]
-  );
-
-  const estimatedTotal = useMemo(() => {
-    const addonsSum = selectedAddons.reduce((sum, id) => {
-      const found = addonOptions.find((a) => a.id === id);
-      return sum + (found ? found.price : 0);
-    }, 0);
-    return activePreset.basePrice + addonsSum;
-  }, [activePreset, selectedAddons]);
-
-  const animatedTotal = useAnimatedNumber(estimatedTotal);
-
   const toggleAddon = (id) => {
     setSelectedAddons((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  const resetFilters = () => {
-    setSpecialty('all');
-    setCity('all');
-    setQuery('');
-  };
+  const clearAddons = () => setSelectedAddons([]);
 
-  const handleEstimatorMatch = () => {
-    setSpecialty(activePreset.specialty);
-    setCity('all');
-    setQuery('');
-    document.getElementById('creators')?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
 
   const faqs = [
     { q: t.q1, a: t.a1 },
@@ -169,8 +179,36 @@ export function App() {
     { q: t.q3, a: t.a3 }
   ];
 
-  if (pathname === '/admin/login' || pathname === '/admin/login/') {
-    return <AdminLoginPage theme={theme} onToggleTheme={toggleTheme} onNavigate={navigate} />;
+  if (pathname.startsWith('/review/')) {
+    const bookingRef = decodeURIComponent(pathname.replace(/^\/review\//, '').split('/')[0] || '');
+    return (
+      <ReviewPage
+        bookingRef={bookingRef}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  if (
+    pathname === '/login' ||
+    pathname === '/login/' ||
+    pathname === '/admin/login' ||
+    pathname === '/admin/login/'
+  ) {
+    return (
+      <AdminLoginPage
+        lang={lang}
+        onLangChange={setLang}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        authToken={authToken}
+        onAuthSuccess={(token) => setAuthToken(token)}
+        onNavigate={navigate}
+        focusSignal={loginFocusSignal}
+      />
+    );
   }
 
   if (pathname === '/admin/dashboard' || pathname === '/admin/dashboard/' || pathname === '/admin' || pathname === '/admin/') {
@@ -178,11 +216,54 @@ export function App() {
       <AdminDashboardPage
         theme={theme}
         onToggleTheme={toggleTheme}
+        authToken={authToken}
+        onClearAuth={() => setAuthToken('')}
         onNavigate={navigate}
         onCreatorsChanged={loadCreators}
       />
     );
   }
+
+  const goTo = (e, to) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    navigate(to);
+  };
+
+  const isCreatorsEstimatorPage = normalizedPath === '/creators' || normalizedPath === '/estimator';
+  const isServicesPage = normalizedPath === '/services';
+  const isPackagesPage = normalizedPath === '/packages';
+  const isAboutPage = normalizedPath === '/about';
+  const isHomePage = !isCreatorsEstimatorPage && !isServicesPage && !isPackagesPage && !isAboutPage;
+
+  const hubCards = [
+    {
+      path: '/creators',
+      index: '01',
+      title: lang === 'so' ? 'Hal-abuurrada & Qiimaha' : 'Creators & Estimator',
+      desc:
+        lang === 'so'
+          ? 'Shaandhee xirfadlayaasha oo si toos ah u xisaabi qiimaha duubistaada.'
+          : 'Filter verified pros and calculate your shoot cost side by side.'
+    },
+    {
+      path: '/services',
+      index: '02',
+      title: t.nav_categories,
+      desc:
+        lang === 'so'
+          ? 'Aroosyo, xayeysiis ganacsi, iyo duubista hawada sare.'
+          : 'Events, commercial brand campaigns & aerial drone tours.'
+    },
+    {
+      path: '/packages',
+      index: '03',
+      title: t.nav_packages,
+      desc:
+        lang === 'so'
+          ? 'Afar xirmo oo qiime cad leh oo ku habboon baahidaada.'
+          : 'Four transparent fixed packages built for every budget.'
+    }
+  ];
 
   return (
     <>
@@ -191,38 +272,60 @@ export function App() {
         onLangChange={setLang}
         theme={theme}
         onToggleTheme={toggleTheme}
+        currentPath={normalizedPath}
+        onNavigate={navigate}
       />
 
-      <main>
-        {/* Architectural Split Hero */}
-        <section className="hero" ref={heroRef} onMouseMove={handleHeroMouseMove}>
-          <div className="hero-grid-bg" aria-hidden="true" />
-          <div className="hero-aura" aria-hidden="true" />
-          <div className="container hero-grid">
+      <main key={normalizedPath} className="page-enter">
+        {/* HOME PAGE */}
+        {isHomePage && (
+          <>
+            {/* Architectural Split Hero */}
+            <section className="hero" ref={heroRef} onMouseMove={handleHeroMouseMove}>
+              <div className="hero-grid-bg" aria-hidden="true" />
+              <div className="hero-aura" aria-hidden="true" />
+              <div className="container hero-grid">
             <div className="hero-copy">
               <div className="hero-pill hero-enter-1">
                 <span className="hero-pill-dot" aria-hidden="true" />
                 <span>{t.hero_badge}</span>
               </div>
-              <h1 className="hero-kinetic-title" aria-label={t.hero_title}>
-                {t.hero_title.split(' ').map((word, idx) => (
-                  <span key={`${word}-${idx}`} className="word-mask">
-                    <span
-                      className="word-inner"
-                      style={{ '--word-delay': `${idx * 42}ms` }}
-                    >
-                      {word}&nbsp;
-                    </span>
+              <div
+                key={`hero-lockup-${theme}`}
+                className={`sahan-hero-lockup ${theme === 'dark' ? 'is-dark' : 'is-light'}`}
+              >
+                <h1 className="sahan-wordmark" aria-label="the SAHAN Center">
+                  <span className="sahan-wm-line sahan-wm-top">
+                    <span className="sahan-wm-inner">the</span>
                   </span>
-                ))}
-              </h1>
-              <p className="hero-sub hero-enter-2">{t.hero_sub}</p>
+                  <span className="sahan-wm-line sahan-wm-mid">
+                    <span className="sahan-wm-inner sahan-wm-lime">SAHAN</span>
+                  </span>
+                  <span className="sahan-wm-line sahan-wm-bot">
+                    <span className="sahan-wm-inner">Center</span>
+                  </span>
+                </h1>
+
+                <div className="sahan-split-badge" aria-label="SAHAN Connect Businesses SCB 2027 AI Chatbot">
+                  <div className="sahan-split-left">
+                    <span>SAHAN</span>
+                    <span className="is-accent">CONNECT</span>
+                    <span>BUSINESSES</span>
+                  </div>
+                  <div className="sahan-split-right">
+                    <span className="sahan-split-year">
+                      <strong>SCB.</strong> <em className="is-accent">2027</em>
+                    </span>
+                    <span className="sahan-split-sub">AI CHATBOT</span>
+                  </div>
+                </div>
+              </div>
               <div className="hero-cta hero-enter-3">
-                <a href="#creators" className="btn btn-primary btn-arrow">
+                <a href="/creators" className="btn btn-primary btn-arrow" onClick={(e) => goTo(e, '/creators')}>
                   <span>{t.hero_btn_browse}</span>
                   <span className="arrow-glyph" aria-hidden="true">→</span>
                 </a>
-                <a href="#estimator" className="btn btn-outline">
+                <a href="/estimator" className="btn btn-outline" onClick={(e) => goTo(e, '/estimator')}>
                   {t.hero_btn_plan}
                 </a>
               </div>
@@ -261,357 +364,98 @@ export function App() {
           </div>
         </div>
 
-        {/* Creator Directory */}
-        <RevealSection id="creators" className="creators-section">
+        {/* Dedicated Page Hub on Home */}
+        <section className="home-hub-section">
           <div className="container">
             <div className="section-header-left">
-              <h2>{t.dir_title}</h2>
-              <p className="section-desc">{t.dir_desc}</p>
-            </div>
-
-            <div className="filter-bar">
-              <div className="filter-pills" role="group" aria-label="Filter by specialty">
-                {[
-                  ['all', t.filter_all],
-                  ['photography', t.filter_photo],
-                  ['videography', t.filter_video],
-                  ['drone', t.filter_drone],
-                  ['events', t.filter_events]
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`filter-pill ${specialty === key ? 'active' : ''}`}
-                    onClick={() => setSpecialty(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="filter-controls">
-                <select
-                  className="control-select"
-                  aria-label="Filter by city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                >
-                  <option value="all">{t.city_all}</option>
-                  <option value="Hargeisa">Hargeisa</option>
-                  <option value="Berbera">Berbera</option>
-                  <option value="Burco">Burco</option>
-                  <option value="Borama">Borama</option>
-                </select>
-
-                <input
-                  type="search"
-                  className="control-input"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t.search_placeholder}
-                  aria-label={t.search_placeholder}
-                />
-              </div>
-            </div>
-
-            <div className="directory-meta-bar">
-              <span className="directory-count">
-                {lang === 'en'
-                  ? `Showing ${filteredCreators.length} of ${creatorsList.length} creators`
-                  : `Waxaa muuqda ${filteredCreators.length} ka mid ah ${creatorsList.length}`}
+              <span className="directory-eyebrow">
+                <span className="directory-eyebrow-dot" aria-hidden="true" />
+                {lang === 'so' ? 'Baadh Sahan' : 'Explore Sahan'}
               </span>
-              {(specialty !== 'all' || city !== 'all' || query.trim() !== '') && (
-                <button type="button" className="clear-filters-link" onClick={resetFilters}>
-                  {t.empty_reset}
-                </button>
-              )}
+              <h2>{lang === 'so' ? 'Dooro qaybta aad u baahan tahay' : 'Everything you need for your next shoot'}</h2>
             </div>
 
-            {filteredCreators.length === 0 ? (
-              <div className="empty-state">
-                <h3>{t.empty_title}</h3>
-                <p>{t.empty_desc}</p>
-                <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
-                  {t.empty_reset}
-                </button>
-              </div>
-            ) : (
-              <div className="grid-3">
-                {filteredCreators.map((creator, index) => (
-                  <CreatorCard
-                    key={creator.id}
-                    creator={creator}
-                    lang={lang}
-                    index={index}
-                    onSelect={setSelectedCreator}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </RevealSection>
-
-        {/* Interactive Shoot Estimator */}
-        <RevealSection id="estimator">
-          <div className="container">
-            <div className="section-header-left">
-              <h2>{t.est_title}</h2>
-              <p className="section-desc">{t.est_desc}</p>
-            </div>
-
-            <div className="demo-layout">
-              <div className="scenario-list" role="tablist" aria-label="Shoot types">
-                {shootPresets.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activePresetId === preset.id}
-                    className={`scenario-btn ${activePresetId === preset.id ? 'active' : ''}`}
-                    onClick={() => setActivePresetId(preset.id)}
-                  >
-                    <div className="scenario-title">{preset.title[lang]}</div>
-                    <div className="scenario-desc">{preset.desc[lang]}</div>
-                  </button>
-                ))}
-              </div>
-
-              <div className="estimator-window">
-                <div className="estimator-topbar">
-                  <div className="estimator-identity">
-                    <div className="estimator-avatar">S</div>
-                    <div>
-                      <div className="estimator-name">{t.est_panel_title}</div>
-                      <div className="estimator-meta">{t.est_panel_meta}</div>
-                    </div>
+            <div className="home-hub-grid">
+              {hubCards.map((card) => (
+                <a
+                  key={card.path}
+                  href={card.path}
+                  className="home-hub-card"
+                  onClick={(e) => goTo(e, card.path)}
+                >
+                  <div className="home-hub-top">
+                    <span className="home-hub-index">{card.index}</span>
+                    <span className="home-hub-arrow" aria-hidden="true">→</span>
                   </div>
-                  <span className="meta-tag available">{activePreset.turnaround[lang]}</span>
-                </div>
-
-                <div className="estimator-body">
-                  <div>
-                    <div className="form-label" style={{ marginBottom: 10 }}>
-                      {t.est_addons_label}
-                    </div>
-                    <div className="addon-grid">
-                      {addonOptions.map((addon) => {
-                        const isSelected = selectedAddons.includes(addon.id);
-                        return (
-                          <button
-                            key={addon.id}
-                            type="button"
-                            className={`addon-btn ${isSelected ? 'active' : ''}`}
-                            aria-pressed={isSelected}
-                            onClick={() => toggleAddon(addon.id)}
-                          >
-                            <span className="addon-left">
-                              <span className="addon-check" aria-hidden="true">
-                                {isSelected ? '✓' : ''}
-                              </span>
-                              <span>{addon.label[lang]}</span>
-                            </span>
-                            <span className="addon-price">+${addon.price}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="estimator-breakdown">
-                    <span>
-                      {activePreset.title[lang]} (${activePreset.basePrice})
-                    </span>
-                    <span>
-                      {selectedAddons.length > 0
-                        ? `+ ${selectedAddons.length} ${lang === 'en' ? 'add-on(s)' : 'adeeg'}`
-                        : lang === 'en'
-                          ? 'No add-ons selected'
-                          : 'Adeeg dheeraad ah lama dooran'}
-                    </span>
-                  </div>
-
-                  <div className="estimate-summary">
-                    <div>
-                      <div className="estimate-total">${animatedTotal}</div>
-                      <div className="estimate-sub">
-                        {t.est_total_label} · {activePreset.matchedCount}{' '}
-                        {lang === 'en' ? 'creators available' : 'xirfadlayaal diyaar ah'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={handleEstimatorMatch}
-                    >
-                      {t.est_cta}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* Services Showcase (Balanced 3-column Obsidian Bento Cards) */}
-        <RevealSection id="categories">
-          <div className="container">
-            <div className="section-header-left">
-              <h2>{t.cat_title}</h2>
-              <p className="section-desc">{t.cat_desc}</p>
-            </div>
-
-            <div className="grid-3">
-              <article className="labs-showcase-card">
-                <img
-                  src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1000&q=80"
-                  alt="Weddings and family events"
-                  loading="lazy"
-                />
-                <div className="labs-showcase-scrim" aria-hidden="true" />
-                <div className="labs-showcase-pills">
-                  <span className="frosted-pill">{lang === 'en' ? 'Events' : 'Munaasabad'}</span>
-                  <span className="frosted-pill">Hargeisa</span>
-                </div>
-                <div className="labs-showcase-bottom">
-                  <h3>{t.c1_title}</h3>
-                  <p>{t.c1_desc}</p>
-                  <a
-                    href="#creators"
-                    className="labs-showcase-link"
-                    onClick={() => setSpecialty('events')}
-                  >
-                    {lang === 'en' ? 'Explore event creators →' : 'Eeg sawirqaadeyaasha →'}
-                  </a>
-                </div>
-              </article>
-
-              <article className="labs-showcase-card">
-                <img
-                  src="https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=1000&q=80"
-                  alt="Business and product shoots"
-                  loading="lazy"
-                />
-                <div className="labs-showcase-scrim" aria-hidden="true" />
-                <div className="labs-showcase-pills">
-                  <span className="frosted-pill">{lang === 'en' ? 'Brand' : 'Ganacsi'}</span>
-                  <span className="frosted-pill">Burco · Borama</span>
-                </div>
-                <div className="labs-showcase-bottom">
-                  <h3>{t.c2_title}</h3>
-                  <p>{t.c2_desc}</p>
-                  <a
-                    href="#creators"
-                    className="labs-showcase-link"
-                    onClick={() => setSpecialty('videography')}
-                  >
-                    {lang === 'en' ? 'Explore commercial →' : 'Eeg muuqaal-duubayaasha →'}
-                  </a>
-                </div>
-              </article>
-
-              <article className="labs-showcase-card">
-                <img
-                  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80"
-                  alt="Real estate and property tours"
-                  loading="lazy"
-                />
-                <div className="labs-showcase-scrim" aria-hidden="true" />
-                <div className="labs-showcase-pills">
-                  <span className="frosted-pill">{lang === 'en' ? 'Aerial' : 'Hawada'}</span>
-                  <span className="frosted-pill">Berbera</span>
-                </div>
-                <div className="labs-showcase-bottom">
-                  <h3>{t.c3_title}</h3>
-                  <p>{t.c3_desc}</p>
-                  <a
-                    href="#creators"
-                    className="labs-showcase-link"
-                    onClick={() => setSpecialty('drone')}
-                  >
-                    {lang === 'en' ? 'Explore drone pros →' : 'Eeg drone-ka →'}
-                  </a>
-                </div>
-              </article>
-            </div>
-          </div>
-        </RevealSection>
-
-        {/* Packages */}
-        <RevealSection id="packages">
-          <div className="container">
-            <div className="section-header-left">
-              <h2>{t.pkg_title}</h2>
-              <p className="section-desc">{t.pkg_desc}</p>
-            </div>
-
-            <div className="pricing-grid">
-              <div className="pricing-panel">
-                <div>
-                  <h3>{t.p1_name}</h3>
-                  <p className="price-sub">{t.p1_desc}</p>
-                  <div className="price-figure">{t.p1_price}</div>
-                  <div className="price-sub">{t.p1_sub}</div>
-                  <ul className="feature-list">
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p1_f1}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p1_f2}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p1_f3}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p1_f4}</span>
-                    </li>
-                  </ul>
-                </div>
-                <a href="#creators" className="btn btn-outline">
-                  {t.p1_btn}
+                  <h3>{card.title}</h3>
+                  <p>{card.desc}</p>
                 </a>
-              </div>
-
-              <div className="pricing-panel pro">
-                <div>
-                  <div className="pro-header-row">
-                    <h3>{t.p2_name}</h3>
-                    <span className="pro-badge">{t.p2_badge}</span>
-                  </div>
-                  <p className="price-sub">{t.p2_desc}</p>
-                  <div className="price-figure">{t.p2_price}</div>
-                  <div className="price-sub">{t.p2_sub}</div>
-                  <ul className="feature-list">
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p2_f1}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p2_f2}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p2_f3}</span>
-                    </li>
-                    <li>
-                      <span className="check">✓</span>
-                      <span>{t.p2_f4}</span>
-                    </li>
-                  </ul>
-                </div>
-                <a href="#estimator" className="btn btn-primary">
-                  {t.p2_btn}
-                </a>
-              </div>
+              ))}
             </div>
           </div>
-        </RevealSection>
+        </section>
+          </>
+        )}
 
-        {/* FAQ */}
+        {/* UNIFIED CREATORS & COST ESTIMATOR PAGE */}
+        {isCreatorsEstimatorPage && (
+          <CreatorsEstimatorPage
+            lang={lang}
+            creatorsList={creatorsList}
+            specialty={specialty}
+            setSpecialty={setSpecialty}
+            city={city}
+            setCity={setCity}
+            query={query}
+            setQuery={setQuery}
+            sortBy={sortBy}
+            setSortBy={setSortBy}
+            onlySaved={onlySaved}
+            setOnlySaved={setOnlySaved}
+            savedIds={savedIds}
+            onToggleSaveCreator={toggleSaveCreator}
+            onSelectCreator={setSelectedCreator}
+            activePresetId={activePresetId}
+            setActivePresetId={setActivePresetId}
+            selectedAddons={selectedAddons}
+            onToggleAddon={toggleAddon}
+            onClearAddons={clearAddons}
+            onNavigate={navigate}
+          />
+        )}
+
+        {/* DEDICATED SERVICES PAGE (9 SERVICES) */}
+        {isServicesPage && (
+          <ServicesPage
+            lang={lang}
+            onNavigate={navigate}
+            onFilterCreators={({ specialty: nextSpec, city: nextCity }) => {
+              setSpecialty(nextSpec || 'all');
+              setCity(nextCity || 'all');
+              setQuery('');
+              setOnlySaved(false);
+            }}
+          />
+        )}
+
+        {/* DEDICATED PACKAGES PAGE (4 PLANS) */}
+        {isPackagesPage && (
+          <PackagesPage
+            lang={lang}
+            onNavigate={navigate}
+            onSelectSpecialty={(spec) => {
+              setSpecialty(spec);
+              setCity('all');
+              setOnlySaved(false);
+            }}
+          />
+        )}
+
+        {/* DEDICATED ABOUT PAGE */}
+        {isAboutPage && <AboutPage lang={lang} onNavigate={navigate} />}
+
+        {/* FAQ (shown on Home page) */}
+        {isHomePage && (
         <RevealSection id="faq">
           <div className="container">
             <div className="section-header-left">
@@ -643,6 +487,7 @@ export function App() {
             </div>
           </div>
         </RevealSection>
+        )}
 
         {/* Closing CTA */}
         <RevealSection className="cta-section">
@@ -652,7 +497,7 @@ export function App() {
                 <h2>{t.cta_title}</h2>
                 <p>{t.cta_desc}</p>
               </div>
-              <a href="#creators" className="btn btn-primary btn-arrow">
+              <a href="/creators" className="btn btn-primary btn-arrow" onClick={(e) => goTo(e, '/creators')}>
                 <span>{t.cta_btn}</span>
                 <span className="arrow-glyph" aria-hidden="true">→</span>
               </a>
@@ -661,25 +506,27 @@ export function App() {
         </RevealSection>
       </main>
 
-      <footer className="studio-footer">
-        <div className="container footer-inner">
-          <div>{t.footer_copy}</div>
-          <div className="footer-links">
-            <a href="#creators">{t.nav_creators}</a>
-            <a href="#estimator">{t.nav_estimator}</a>
-            <a href="#packages">{t.footer_terms}</a>
-            <a href="tel:+252637747744">{t.footer_contact}</a>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        lang={lang}
+        onLangChange={setLang}
+        onNavigate={navigate}
+        onFilterCity={(cityName) => {
+          setSpecialty('all');
+          setCity(cityName);
+          setQuery('');
+          setOnlySaved(false);
+        }}
+      />
 
       <CreatorModal
         creator={selectedCreator}
         lang={lang}
         onClose={() => setSelectedCreator(null)}
+        isLiked={selectedCreator ? savedIds.includes(selectedCreator.id) : false}
+        onToggleLike={toggleSaveCreator}
       />
 
-      <AiMatchmaker lang={lang} onSelectCreator={setSelectedCreator} />
+      <AiMatchmaker lang={lang} creators={creatorsList} onSelectCreator={setSelectedCreator} />
     </>
   );
 }

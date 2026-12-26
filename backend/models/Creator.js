@@ -78,6 +78,16 @@ const creatorSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    videoUrl: {
+      type: String,
+      default: ''
+    },
+    socials: {
+      instagram: { type: String, default: '' },
+      tiktok: { type: String, default: '' },
+      youtube: { type: String, default: '' },
+      facebook: { type: String, default: '' }
+    },
     gallery: {
       type: [String],
       default: []

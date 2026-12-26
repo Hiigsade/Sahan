@@ -1,31 +1,115 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import 'dotenv/config';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import { GoogleGenAI } from '@google/genai';
 import { requireAdmin, requireAuth } from './backend/middleware/auth.js';
 import { Booking } from './backend/models/Booking.js';
 import { Creator } from './backend/models/Creator.js';
+import { Review } from './backend/models/Review.js';
 import { User } from './backend/models/User.js';
+import {
+  createMemoryId,
+  getJwtSecret,
+  isDbConnected,
+  memoryStore,
+  recalculateMemoryCreatorRating
+} from './backend/store.js';
 import { addonOptions, shootPresets } from './src/data/sahanData.js';
 
-const PORT = Number(process.env.PORT || 3001);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distDir = path.join(__dirname, 'dist');
+
+const PORT = Number(process.env.PORT || 3000);
 const MONGO_URI = process.env.MONGO_URI || '';
-const JWT_SECRET = process.env.JWT_SECRET || '';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN || '';
-const WHATSAPP_PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
-const WHATSAPP_ADMIN_PHONE = process.env.WHATSAPP_ADMIN_PHONE || '';
-const GEMINI_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+const WHATSAPP_TOKEN = (process.env.WHATSAPP_TOKEN || '').trim();
+const WHATSAPP_PHONE_NUMBER_ID = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+const WHATSAPP_ADMIN_PHONE = (process.env.WHATSAPP_ADMIN_PHONE || '').replace(/\D+/g, '');
+let whatsappAuthUnavailable = false;
+
+let cachedGeminiClient = null;
+let cachedGeminiKey = '';
+
+function getGeminiClient() {
+  const apiKey = (process.env.GEMINI_API_KEY || GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+  if (!cachedGeminiClient || cachedGeminiKey !== apiKey) {
+    cachedGeminiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+    });
+    cachedGeminiKey = apiKey;
+  }
+  return cachedGeminiClient;
+}
+
+const MATCH_MODEL = 'gemini-helium';
+
+const MATCH_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    transcript: {
+      type: 'string',
+      description: 'Verbatim transcript if audio was provided; otherwise empty string.'
+    },
+    reply: {
+      type: 'string',
+      description: 'Friendly, concise matchmaking reply in the user language (2-4 short sentences).'
+    },
+    recommendedCreatorId: {
+      type: 'string',
+      description: 'Exact catalog id of the best matching creator, or empty string if more info is needed.'
+    },
+    recommendedCreatorIds: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Up to 3 matching creator ids from the catalog ordered best-first (empty array if no match yet).'
+    },
+    suggestedPackage: {
+      type: 'string',
+      description: 'Exact package title from PACKAGES that best fits, or empty string.'
+    },
+    estimatedBudgetUsd: {
+      type: 'number',
+      description: 'Estimated total budget in USD (creator rate or package + optional add-ons), or 0 if unknown.'
+    },
+    matchReason: {
+      type: 'string',
+      description: 'Short 4-8 word reason why the top creator fits (empty string if no match yet).'
+    },
+    followUpSuggestions: {
+      type: 'array',
+      items: { type: 'string' },
+      description: '2-3 short clickable follow-up prompts in the user language (max 6 words each).'
+    }
+  },
+  required: [
+    'transcript',
+    'reply',
+    'recommendedCreatorId',
+    'recommendedCreatorIds',
+    'suggestedPackage',
+    'estimatedBudgetUsd',
+    'matchReason',
+    'followUpSuggestions'
+  ]
+};
+
+mongoose.set('bufferCommands', false);
 
 const app = express();
 
 app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   next();
 });
@@ -90,15 +174,16 @@ function buildSystemInstruction(lang, creatorsList) {
     '',
     'MATCHMAKING RULES (FOLLOW STRICTLY):',
     '1. GATHER MISSING INFO FIRST: To make a real match, you need three things: (a) City, (b) Shoot type (wedding, portrait, commercial/promo, drone/real estate, or event), and (c) Budget.',
-    '   - If ANY of these are missing, set "recommendedCreatorId": null and ask 1 to 2 short questions.',
+    '   - If ANY of these are missing, leave "recommendedCreatorId": "", "recommendedCreatorIds": [], "matchReason": "", and ask 1 to 2 short questions.',
+    '   - Always return 2 to 3 helpful "followUpSuggestions" chips that let the user answer in one tap.',
     '   - If they ask for "affordable", "cheap", or "budget-friendly", mention that Sahan has a Single Session package starting at $150 while asking their city and shoot details.',
     '2. STRICT BUDGET & VALUE MATCHING: Once you know their city, shoot type, and budget:',
     '   - Never recommend a $280-$310 creator when the user asked for an affordable option or gave a lower budget.',
-    '   - Prioritize creators at or below their budget first.',
-    '3. Keep every reply concise (2 to 4 short sentences), natural, and helpful.',
-    '',
-    'Return ONLY valid JSON with this exact schema:',
-    '{"transcript": "string or null", "reply": "string", "recommendedCreatorId": "string or null", "suggestedPackage": "string or null"}',
+    '   - Prioritize creators at or below their budget first, and matching city/specialty.',
+    '   - Put the #1 best creator in "recommendedCreatorId" and first inside "recommendedCreatorIds". Include up to 2 close alternatives in "recommendedCreatorIds" when relevant.',
+    '   - Set "suggestedPackage" to the best matching package title from PACKAGES, "estimatedBudgetUsd" to a realistic total number in USD, and "matchReason" to a short 4-8 word summary.',
+    '3. Keep every reply concise (2 to 4 short sentences), warm, direct, and genuinely useful.',
+    '4. Never invent creator IDs, prices, packages, or cities outside the catalog below.',
     '',
     `CREATORS CATALOG: ${JSON.stringify(catalogSummary)}`,
     `PACKAGES: ${JSON.stringify(packagesSummary)}`,
@@ -107,7 +192,8 @@ function buildSystemInstruction(lang, creatorsList) {
 }
 
 async function sendWhatsAppText(to, bodyText) {
-  const url = `https://graph.facebook.com/v22.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  const recipient = String(to || '').replace(/\D+/g, '');
+  const url = `https://graph.facebook.com/v22.0/${encodeURIComponent(WHATSAPP_PHONE_NUMBER_ID)}/messages`;
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -116,28 +202,31 @@ async function sendWhatsAppText(to, bodyText) {
     },
     body: JSON.stringify({
       messaging_product: 'whatsapp',
-      to,
+      to: recipient,
       type: 'text',
       text: { body: bodyText }
     })
   });
-  const payload = await response.json();
+  const payload = await response.json().catch(() => ({}));
   return { ok: response.ok, status: response.status, payload };
 }
 
-// Root & Health check
-app.get('/', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'Sahan MERN API',
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
-  });
-});
+function getAllCreatorsList() {
+  if (isDbConnected()) {
+    return Creator.find().sort({ createdAt: 1 }).lean();
+  }
+  return Promise.resolve([...memoryStore.creators]);
+}
 
+function isValidHexId(id) {
+  return typeof id === 'string' && /^[a-f\d]{24}$/i.test(id);
+}
+
+// Health check
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
+    database: isDbConnected() ? 'connected' : 'in-memory'
   });
 });
 
@@ -145,8 +234,30 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/creators', async (req, res, next) => {
   try {
     const { city, specialty, q } = req.query;
-    const filter = {};
 
+    if (!isDbConnected()) {
+      const needle = typeof q === 'string' ? q.trim().toLowerCase() : '';
+      const filtered = memoryStore.creators.filter((c) => {
+        if (typeof city === 'string' && city.trim() && city !== 'all' && c.city !== city.trim()) {
+          return false;
+        }
+        if (
+          typeof specialty === 'string' &&
+          specialty.trim() &&
+          specialty !== 'all' &&
+          c.specialty !== specialty.trim()
+        ) {
+          return false;
+        }
+        if (!needle) return true;
+        return [c.name, c.gear, c.role?.en, c.role?.so, c.bio?.en, c.bio?.so]
+          .filter(Boolean)
+          .some((val) => val.toLowerCase().includes(needle));
+      });
+      return res.json({ creators: filtered });
+    }
+
+    const filter = {};
     if (typeof city === 'string' && city.trim() && city !== 'all') {
       filter.city = city.trim();
     }
@@ -166,15 +277,17 @@ app.get('/api/creators', async (req, res, next) => {
     }
 
     const creatorsList = await Creator.find(filter).sort({ createdAt: 1 }).lean();
-    res.json({ creators: creatorsList });
+    return res.json({ creators: creatorsList });
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
 app.get('/api/creators/:id', async (req, res, next) => {
   try {
-    const creator = await Creator.findOne({ id: req.params.id }).lean();
+    const creator = isDbConnected()
+      ? await Creator.findOne({ id: req.params.id }).lean()
+      : memoryStore.creators.find((c) => c.id === req.params.id) || null;
     if (!creator) {
       return res.status(404).json({ error: 'Creator not found.' });
     }
@@ -198,17 +311,28 @@ app.post('/api/bookings', async (req, res, next) => {
       return res.status(400).json({ error: 'Creator, name, phone, and date are required.' });
     }
 
-    const creator = await Creator.findOne({ id: creatorId });
+    const creator = isDbConnected()
+      ? await Creator.findOne({ id: creatorId })
+      : memoryStore.creators.find((c) => c.id === creatorId) || null;
+
     if (!creator) {
       return res.status(404).json({ error: 'Creator not found.' });
     }
 
     // Prevent double-booking the same creator on the same date
-    const existing = await Booking.findOne({
-      creator: creator._id,
-      shootDate: date,
-      status: { $in: ['pending', 'confirmed'] }
-    });
+    const existing = isDbConnected()
+      ? await Booking.findOne({
+          creator: creator._id,
+          shootDate: date,
+          status: { $in: ['pending', 'confirmed'] }
+        })
+      : memoryStore.bookings.find(
+          (b) =>
+            b.creator === creator._id &&
+            b.shootDate === date &&
+            (b.status === 'pending' || b.status === 'confirmed')
+        );
+
     if (existing) {
       return res.status(409).json({
         error: `${creator.name} already has a booking on ${date}. Please choose another date.`
@@ -226,25 +350,37 @@ app.post('/api/bookings', async (req, res, next) => {
       notes ? `Details: ${notes}` : null
     ].filter(Boolean);
 
+    const summaryText = summaryLines.join('\n');
+    const waUrl = WHATSAPP_ADMIN_PHONE
+      ? `https://wa.me/${WHATSAPP_ADMIN_PHONE}?text=${encodeURIComponent(summaryText)}`
+      : null;
+
     let whatsappSent = false;
     let whatsappError = null;
 
-    if (WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID && WHATSAPP_ADMIN_PHONE) {
+    if (WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID && WHATSAPP_ADMIN_PHONE && !whatsappAuthUnavailable) {
       try {
-        const waResult = await sendWhatsAppText(WHATSAPP_ADMIN_PHONE, summaryLines.join('\n'));
+        const waResult = await sendWhatsAppText(WHATSAPP_ADMIN_PHONE, summaryText);
         if (waResult.ok) {
           whatsappSent = true;
         } else {
-          whatsappError = waResult.payload?.error?.message || 'WhatsApp API error';
-          console.error('WhatsApp send failed:', waResult.status, waResult.payload);
+          const apiErr = waResult.payload?.error;
+          const isAuthErr = waResult.status === 401 || apiErr?.type === 'OAuthException';
+          if (isAuthErr) {
+            whatsappAuthUnavailable = true;
+            whatsappError = 'WhatsApp notification skipped: update WHATSAPP_TOKEN in Secrets.';
+          } else {
+            whatsappError = apiErr?.message || `WhatsApp API error (${waResult.status})`;
+          }
         }
       } catch (err) {
-        whatsappError = err.message;
-        console.error('WhatsApp network error:', err);
+        whatsappError = err.message || 'WhatsApp network error';
       }
+    } else if (whatsappAuthUnavailable) {
+      whatsappError = 'WhatsApp notification skipped: update WHATSAPP_TOKEN in Secrets.';
     }
 
-    const booking = await Booking.create({
+    const bookingData = {
       bookingRef,
       creator: creator._id,
       creatorSlug: creator.id,
@@ -257,14 +393,30 @@ app.post('/api/bookings', async (req, res, next) => {
       status: 'pending',
       whatsappSent,
       whatsappError
-    });
+    };
+
+    let booking;
+    if (isDbConnected()) {
+      booking = await Booking.create(bookingData);
+    } else {
+      booking = {
+        ...bookingData,
+        _id: createMemoryId(),
+        reviewToken: null,
+        reviewed: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      memoryStore.bookings.unshift(booking);
+    }
 
     return res.status(201).json({
       ok: true,
       bookingId: booking.bookingRef,
       booking,
       whatsappSent,
-      whatsappError
+      whatsappError,
+      waUrl
     });
   } catch (err) {
     if (err.code === 11000) {
@@ -278,8 +430,11 @@ app.post('/api/bookings', async (req, res, next) => {
 
 // ==================== AI MATCHMAKER (GEMINI) ====================
 app.post('/api/match', async (req, res) => {
-  if (!GEMINI_API_KEY) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(500).json({
+      error: 'GEMINI_API_KEY is not configured. Add it in Settings > Secrets to enable Sahan AI.'
+    });
   }
 
   const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
@@ -295,94 +450,327 @@ app.post('/api/match', async (req, res) => {
     return res.status(400).json({ error: 'Message or audio recording is required.' });
   }
 
-  const userParts = [];
-  if (audioBase64) {
-    userParts.push({ inlineData: { mimeType, data: audioBase64 } });
-    userParts.push({
-      text: 'Listen to this voice message (it may be in English or Somali), transcribe it into "transcript", and reply following the matchmaking rules.'
-    });
-  } else {
-    userParts.push({ text: message });
-  }
+  const currentContent = audioBase64
+    ? [
+        { type: 'audio', mime_type: mimeType, data: audioBase64 },
+        {
+          type: 'text',
+          text: 'Listen to this voice message (it may be in English or Somali), transcribe it verbatim into "transcript", and reply following the matchmaking rules.'
+        }
+      ]
+    : [{ type: 'text', text: message }];
 
-  const contents = [
-    ...history
-      .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
-      .map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-    { role: 'user', parts: userParts }
-  ];
+  const validHistory = history.filter(
+    (m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string' && m.text.trim()
+  );
+
+  const interactionInput =
+    validHistory.length > 0
+      ? [
+          ...validHistory.map((m) => ({
+            type: m.role === 'user' ? 'user_input' : 'model_output',
+            content: [{ type: 'text', text: m.text.trim() }]
+          })),
+          { type: 'user_input', content: currentContent }
+        ]
+      : audioBase64
+        ? currentContent
+        : message;
 
   try {
-    const creatorsList = await Creator.find().lean();
-    const requestPayload = JSON.stringify({
-      systemInstruction: { parts: [{ text: buildSystemInstruction(lang, creatorsList) }] },
-      contents,
-      generationConfig: {
-        temperature: 0.25,
-        responseMimeType: 'application/json'
-      }
-    });
+    const creatorsList = await getAllCreatorsList();
+    const systemInstruction = buildSystemInstruction(lang, creatorsList);
 
-    let geminiRes = await fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY
-      },
-      body: requestPayload
-    });
-
-    if (!geminiRes.ok && (geminiRes.status === 429 || geminiRes.status >= 500)) {
-      await new Promise((r) => setTimeout(r, 800));
-      geminiRes = await fetch(GEMINI_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': GEMINI_API_KEY
+    const runInteraction = () =>
+      ai.interactions.create({
+        model: MATCH_MODEL,
+        system_instruction: systemInstruction,
+        input: interactionInput,
+        generation_config: {
+          thinking_level: 'low'
         },
-        body: requestPayload
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: MATCH_RESPONSE_SCHEMA
+        },
+        store: false
       });
-    }
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      console.error('Gemini API error:', geminiRes.status, errText);
-      let detail = `Gemini error (${geminiRes.status})`;
-      try {
-        const parsedErr = JSON.parse(errText);
-        if (parsedErr?.error?.message) detail = parsedErr.error.message;
-      } catch {
-        // ignore parse failure
+    let interaction;
+    try {
+      interaction = await runInteraction();
+    } catch (firstErr) {
+      const status = Number(firstErr?.status || firstErr?.statusCode || 0);
+      if (status === 429 || status >= 500) {
+        await new Promise((r) => setTimeout(r, 800));
+        interaction = await runInteraction();
+      } else {
+        throw firstErr;
       }
-      return res.status(502).json({ error: detail });
     }
 
-    const data = await geminiRes.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const rawText = (interaction?.output_text || '').trim();
+    if (!rawText) {
+      return res.status(502).json({ error: 'Gemini returned an empty response. Please try again.' });
+    }
+
     let parsed;
     try {
       parsed = JSON.parse(rawText);
     } catch {
-      parsed = { reply: rawText, recommendedCreatorId: null, suggestedPackage: null };
+      parsed = { reply: rawText };
     }
 
-    const validCreator = creatorsList.find((c) => c.id === parsed.recommendedCreatorId);
+    const validIdsSet = new Set(creatorsList.map((c) => c.id));
+    const orderedIds = [];
+    if (typeof parsed.recommendedCreatorId === 'string' && validIdsSet.has(parsed.recommendedCreatorId)) {
+      orderedIds.push(parsed.recommendedCreatorId);
+    }
+    if (Array.isArray(parsed.recommendedCreatorIds)) {
+      for (const id of parsed.recommendedCreatorIds) {
+        if (typeof id === 'string' && validIdsSet.has(id) && !orderedIds.includes(id)) {
+          orderedIds.push(id);
+        }
+        if (orderedIds.length >= 3) break;
+      }
+    }
+
+    const primaryCreatorId = orderedIds[0] || null;
+    const transcript =
+      typeof parsed.transcript === 'string' && parsed.transcript.trim()
+        ? parsed.transcript.trim()
+        : null;
+    const suggestedPackage =
+      typeof parsed.suggestedPackage === 'string' && parsed.suggestedPackage.trim()
+        ? parsed.suggestedPackage.trim()
+        : null;
+    const estimatedBudgetUsd =
+      typeof parsed.estimatedBudgetUsd === 'number' &&
+      Number.isFinite(parsed.estimatedBudgetUsd) &&
+      parsed.estimatedBudgetUsd > 0
+        ? Math.round(parsed.estimatedBudgetUsd)
+        : null;
+    const matchReason =
+      primaryCreatorId && typeof parsed.matchReason === 'string' && parsed.matchReason.trim()
+        ? parsed.matchReason.trim()
+        : null;
+    const followUpSuggestions = Array.isArray(parsed.followUpSuggestions)
+      ? parsed.followUpSuggestions
+          .filter((item) => typeof item === 'string' && item.trim())
+          .map((item) => item.trim())
+          .slice(0, 3)
+      : [];
+
     return res.json({
-      transcript: typeof parsed.transcript === 'string' ? parsed.transcript : null,
-      reply: typeof parsed.reply === 'string' ? parsed.reply : 'Here is a matching creator.',
-      recommendedCreatorId: validCreator ? validCreator.id : null,
-      suggestedPackage:
-        typeof parsed.suggestedPackage === 'string' ? parsed.suggestedPackage : null
+      transcript,
+      reply:
+        typeof parsed.reply === 'string' && parsed.reply.trim()
+          ? parsed.reply.trim()
+          : lang === 'so'
+            ? 'Waa kuwan xulashooyinka kuugu habboon.'
+            : 'Here are your best matching creators.',
+      recommendedCreatorId: primaryCreatorId,
+      recommendedCreatorIds: orderedIds,
+      suggestedPackage,
+      estimatedBudgetUsd,
+      matchReason,
+      followUpSuggestions
     });
   } catch (err) {
-    console.error('AI Matchmaker error:', err);
-    return res.status(500).json({ error: 'Failed to reach AI matchmaker.' });
+    const status = Number(err?.status || err?.statusCode || err?.httpMeta?.response?.status || 0);
+    let messageText = '';
+
+    try {
+      const rawBody =
+        typeof err?.body === 'string'
+          ? err.body
+          : typeof err?.rawValue === 'string'
+            ? err.rawValue
+            : '';
+      if (rawBody) {
+        const parsedBody = JSON.parse(rawBody);
+        messageText =
+          parsedBody?.error?.message ||
+          parsedBody?.message ||
+          rawBody;
+      } else if (err?.error?.message) {
+        messageText = String(err.error.message);
+      } else if (err?.httpMeta?.response && typeof err.httpMeta.response.clone === 'function') {
+        const text = await err.httpMeta.response.clone().text().catch(() => '');
+        if (text) {
+          try {
+            const parsedRes = JSON.parse(text);
+            messageText = parsedRes?.error?.message || parsedRes?.message || text;
+          } catch {
+            messageText = text;
+          }
+        }
+      }
+    } catch {
+      // fall through to err.message
+    }
+
+    if (!messageText) {
+      messageText = String(err?.message || '');
+    }
+
+    console.error('AI Matchmaker error:', status || 'ERR', messageText.slice(0, 300));
+
+    if (
+      status === 400 &&
+      /api[_\s-]?key|key.*invalid|expired/i.test(messageText)
+    ) {
+      return res.status(502).json({
+        error: 'Invalid GEMINI_API_KEY. Please check your key in Settings > Secrets.'
+      });
+    }
+    if (status === 403 || /permission[_\s-]?denied/i.test(messageText)) {
+      return res.status(502).json({
+        error: 'Gemini API access denied. Please verify GEMINI_API_KEY in Settings > Secrets.'
+      });
+    }
+    if (status === 429 || /resource[_\s-]?exhausted|quota/i.test(messageText)) {
+      return res.status(429).json({
+        error: 'AI quota limit reached. Please try again shortly or check your key in Settings > Secrets.'
+      });
+    }
+
+    return res.status(502).json({
+      error: messageText || 'Failed to reach Sahan AI matchmaker.'
+    });
   }
 });
 
-// ==================== AUTH (JWT + BCRYPT) ====================
-// Note: Public registration is intentionally disabled for security.
-// Administrator accounts are provisioned only via backend/seed.js.
+// ==================== AUTH (ADMIN ONLY · JWT + BCRYPT) ====================
+// Note: Public registration and cameraman portal login are disabled.
+// Only administrators can sign in and create/manage creators.
+// If ADMIN_PASSWORD is unset and no admin account exists yet, a one-time
+// first-run setup route allows claiming the admin account securely.
+let setupInProgress = false;
+
+async function hasExistingRole(role) {
+  if (isDbConnected()) {
+    const count = await User.countDocuments({ role });
+    return count > 0;
+  }
+  return memoryStore.users.some((u) => u.role === role);
+}
+
+function safeTimingEqual(a, b) {
+  const hashA = crypto.createHash('sha256').update(String(a)).digest();
+  const hashB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+app.get('/api/auth/setup-status', async (_req, res, next) => {
+  try {
+    const adminEnvSet = Boolean(process.env.ADMIN_PASSWORD);
+    const adminExists = adminEnvSet ? true : await hasExistingRole('admin');
+    const adminNeedsSetup = !adminEnvSet && !adminExists;
+    return res.json({
+      needsSetup: adminNeedsSetup,
+      adminNeedsSetup,
+      adminEmailHint: (process.env.ADMIN_EMAIL || 'admin@sahan.so').toLowerCase().trim()
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.post('/api/auth/setup', loginRateLimit, async (req, res, next) => {
+  if (setupInProgress) {
+    return res.status(409).json({ error: 'Setup is already in progress. Please try again.' });
+  }
+  setupInProgress = true;
+  try {
+    if (process.env.ADMIN_PASSWORD) {
+      return res.status(403).json({
+        error: 'Initial admin setup is disabled because ADMIN_PASSWORD is configured in environment secrets.'
+      });
+    }
+
+    const exists = await hasExistingRole('admin');
+    if (exists) {
+      return res.status(403).json({
+        error: 'The administrator account has already been configured. Please sign in.'
+      });
+    }
+
+    const name =
+      typeof req.body.name === 'string' && req.body.name.trim()
+        ? req.body.name.trim().slice(0, 80)
+        : 'Sahan Admin';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    }
+
+    const duplicate = isDbConnected()
+      ? await User.findOne({ email }).lean()
+      : memoryStore.users.find((u) => u.email === email) || null;
+    if (duplicate) {
+      return res.status(409).json({ error: 'That email is already registered. Please choose a different email or sign in.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    let createdUser;
+
+    if (isDbConnected()) {
+      createdUser = await User.create({
+        name,
+        email,
+        passwordHash,
+        role: 'admin',
+        creatorSlug: null
+      });
+    } else {
+      createdUser = {
+        _id: createMemoryId(),
+        name,
+        email,
+        passwordHash,
+        role: 'admin',
+        creatorSlug: null,
+        createdAt: new Date().toISOString()
+      };
+      memoryStore.users.push(createdUser);
+    }
+
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    loginAttempts.delete(ip);
+
+    const token = jwt.sign(
+      {
+        userId: createdUser._id.toString(),
+        email: createdUser.email,
+        role: createdUser.role
+      },
+      getJwtSecret(),
+      { expiresIn: '24h' }
+    );
+
+    return res.status(201).json({
+      token,
+      user: {
+        id: createdUser._id,
+        name: createdUser.name,
+        email: createdUser.email,
+        role: createdUser.role
+      }
+    });
+  } catch (err) {
+    return next(err);
+  } finally {
+    setupInProgress = false;
+  }
+});
+
 app.post('/api/auth/login', loginRateLimit, async (req, res, next) => {
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
@@ -392,32 +780,74 @@ app.post('/api/auth/login', loginRateLimit, async (req, res, next) => {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
 
-    const user = await User.findOne({ email }).select('+passwordHash');
-    if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
+    const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@sahan.so').toLowerCase().trim();
+    const envAdminPassword = process.env.ADMIN_PASSWORD || '';
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
+    let user = isDbConnected()
+      ? await User.findOne({ email }).select('+passwordHash')
+      : memoryStore.users.find((u) => u.email === email) || null;
 
-    if (!JWT_SECRET) {
-      return res.status(500).json({ error: 'JWT_SECRET is not configured on the server.' });
+    if (envAdminPassword && safeTimingEqual(email, envAdminEmail)) {
+      if (!safeTimingEqual(password, envAdminPassword)) {
+        return res.status(401).json({ error: 'Invalid email or password.' });
+      }
+      if (!user) {
+        const passwordHash = await bcrypt.hash(envAdminPassword, 10);
+        if (isDbConnected()) {
+          user = await User.create({
+            name: 'Sahan Admin',
+            email: envAdminEmail,
+            passwordHash,
+            role: 'admin',
+            creatorSlug: null
+          });
+        } else {
+          user = {
+            _id: createMemoryId(),
+            name: 'Sahan Admin',
+            email: envAdminEmail,
+            passwordHash,
+            role: 'admin',
+            creatorSlug: null,
+            createdAt: new Date().toISOString()
+          };
+          memoryStore.users.push(user);
+        }
+      }
+    } else {
+      if (!user) {
+        return res.status(401).json({ error: 'Invalid email or password.' });
+      }
+      const valid = await bcrypt.compare(password, user.passwordHash);
+      if (!valid) {
+        return res.status(401).json({ error: 'Invalid email or password.' });
+      }
+      if (user.role !== 'admin') {
+        return res.status(403).json({ error: '403 Access Denied: Administrator role required.' });
+      }
     }
 
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     loginAttempts.delete(ip);
 
     const token = jwt.sign(
-      { userId: user._id.toString(), email: user.email, role: user.role },
-      JWT_SECRET,
+      {
+        userId: user._id.toString(),
+        email: user.email,
+        role: user.role
+      },
+      getJwtSecret(),
       { expiresIn: '24h' }
     );
 
     return res.json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, role: user.role }
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
     });
   } catch (err) {
     return next(err);
@@ -435,13 +865,25 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
   });
 });
 
+
 // ==================== ADMIN ROUTES (PROTECTED) ====================
 app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
-    const [bookings, creatorsList] = await Promise.all([
-      Booking.find().populate('creator', 'rate').lean(),
-      Creator.find().lean()
-    ]);
+    let bookings;
+    let creatorsList;
+
+    if (isDbConnected()) {
+      [bookings, creatorsList] = await Promise.all([
+        Booking.find().populate('creator', 'rate').lean(),
+        Creator.find().lean()
+      ]);
+    } else {
+      creatorsList = memoryStore.creators;
+      bookings = memoryStore.bookings.map((b) => {
+        const c = memoryStore.creators.find((cr) => cr._id === b.creator);
+        return { ...b, creator: c ? { _id: c._id, rate: c.rate } : null };
+      });
+    }
 
     const pendingBookings = bookings.filter((b) => b.status === 'pending').length;
     const confirmedBookings = bookings.filter((b) => b.status === 'confirmed').length;
@@ -467,21 +909,57 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req, res, next
   }
 });
 
+app.get('/api/admin/users', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    if (!isDbConnected()) {
+      const users = memoryStore.users.map(({ _id, name, email, role, createdAt }) => ({
+        _id,
+        name,
+        email,
+        role,
+        createdAt
+      }));
+      return res.json({ users });
+    }
+    const users = await User.find()
+      .select('name email role createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ users });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 app.get('/api/bookings', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
+    if (!isDbConnected()) {
+      const bookings = memoryStore.bookings.map((b) => {
+        const c = memoryStore.creators.find((cr) => cr._id === b.creator);
+        return {
+          ...b,
+          creator: c
+            ? { _id: c._id, name: c.name, city: c.city, rate: c.rate, specialty: c.specialty }
+            : null
+        };
+      });
+      return res.json({ bookings });
+    }
+
     const bookings = await Booking.find()
       .populate('creator', 'name city rate specialty')
       .sort({ createdAt: -1 })
       .lean();
-    res.json({ bookings });
+    return res.json({ bookings });
   } catch (err) {
-    next(err);
+    return next(err);
   }
 });
 
 app.patch('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    const validId = isDbConnected() ? mongoose.isValidObjectId(req.params.id) : isValidHexId(req.params.id);
+    if (!validId) {
       return res.status(400).json({ error: 'Invalid booking ID format.' });
     }
     const { status } = req.body;
@@ -490,15 +968,242 @@ app.patch('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next)
       return res.status(400).json({ error: 'Invalid booking status.' });
     }
 
-    const booking = await Booking.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { returnDocument: 'after', runValidators: true }
-    );
-    if (!booking) {
+    if (!isDbConnected()) {
+      const existing = memoryStore.bookings.find((b) => b._id === req.params.id);
+      if (!existing) {
+        return res.status(404).json({ error: 'Booking not found.' });
+      }
+      existing.status = status;
+      if (status === 'completed' && !existing.reviewToken) {
+        existing.reviewToken = crypto.randomBytes(16).toString('hex');
+      }
+      existing.updatedAt = new Date().toISOString();
+      return res.json({ booking: existing });
+    }
+
+    const existing = await Booking.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({ error: 'Booking not found.' });
     }
-    return res.json({ booking });
+
+    existing.status = status;
+    // Generate a one-time verified review token when a booking is marked completed
+    if (status === 'completed' && !existing.reviewToken) {
+      existing.reviewToken = crypto.randomBytes(16).toString('hex');
+    }
+    await existing.save();
+
+    return res.json({ booking: existing });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// ==================== VERIFIED REVIEWS & RATINGS ====================
+async function recalculateCreatorRating(creatorObjectId) {
+  if (!isDbConnected()) {
+    recalculateMemoryCreatorRating(creatorObjectId);
+    return;
+  }
+  const stats = await Review.aggregate([
+    { $match: { creator: creatorObjectId } },
+    {
+      $group: {
+        _id: '$creator',
+        avgRating: { $avg: '$rating' },
+        count: { $sum: 1 }
+      }
+    }
+  ]);
+
+  if (stats.length === 0) {
+    return;
+  }
+
+  await Creator.findByIdAndUpdate(creatorObjectId, {
+    $set: {
+      rating: stats[0].avgRating.toFixed(1),
+      reviews: stats[0].count
+    }
+  });
+}
+
+// Public: fetch verified reviews for a specific creator
+app.get('/api/creators/:id/reviews', async (req, res, next) => {
+  try {
+    if (!isDbConnected()) {
+      const reviews = memoryStore.reviews
+        .filter((r) => r.creatorSlug === req.params.id)
+        .slice(0, 20)
+        .map(({ _id, clientName, rating, comment, bookingRef, createdAt }) => ({
+          _id,
+          clientName,
+          rating,
+          comment,
+          bookingRef,
+          createdAt
+        }));
+      return res.json({ reviews });
+    }
+
+    const reviews = await Review.find({ creatorSlug: req.params.id })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .select('clientName rating comment bookingRef createdAt')
+      .lean();
+    return res.json({ reviews });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Public: verify one-time review link before rendering review form
+app.get('/api/reviews/verify/:bookingRef', async (req, res, next) => {
+  try {
+    const token = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+    const ref = req.params.bookingRef.trim();
+    const booking = isDbConnected()
+      ? await Booking.findOne({ bookingRef: ref }).lean()
+      : memoryStore.bookings.find((b) => b.bookingRef === ref) || null;
+
+    if (!booking || !token || !booking.reviewToken || booking.reviewToken !== token) {
+      return res.status(404).json({ error: 'Invalid or expired review link.' });
+    }
+    if (booking.status !== 'completed') {
+      return res.status(400).json({ error: 'Reviews are only available after a shoot is completed.' });
+    }
+
+    return res.json({
+      booking: {
+        bookingRef: booking.bookingRef,
+        creatorName: booking.creatorName,
+        clientName: booking.clientName,
+        shootDate: booking.shootDate,
+        reviewed: Boolean(booking.reviewed)
+      }
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Public: submit a verified 1-5 star review using the one-time token
+app.post('/api/reviews', async (req, res, next) => {
+  try {
+    const bookingRef = typeof req.body.bookingRef === 'string' ? req.body.bookingRef.trim() : '';
+    const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
+    const rating = Number(req.body.rating);
+    const comment = typeof req.body.comment === 'string' ? req.body.comment.trim().slice(0, 500) : '';
+
+    if (!bookingRef || !token) {
+      return res.status(400).json({ error: 'Review link credentials are missing.' });
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: 'Please select a star rating from 1 to 5.' });
+    }
+
+    const booking = isDbConnected()
+      ? await Booking.findOne({ bookingRef })
+      : memoryStore.bookings.find((b) => b.bookingRef === bookingRef) || null;
+
+    if (!booking || !booking.reviewToken || booking.reviewToken !== token) {
+      return res.status(404).json({ error: 'Invalid or expired review link.' });
+    }
+    if (booking.status !== 'completed') {
+      return res.status(400).json({ error: 'This shoot has not been marked completed yet.' });
+    }
+    if (booking.reviewed) {
+      return res.status(409).json({ error: 'A review has already been submitted for this booking.' });
+    }
+
+    let review;
+    if (isDbConnected()) {
+      review = await Review.create({
+        booking: booking._id,
+        bookingRef: booking.bookingRef,
+        creator: booking.creator,
+        creatorSlug: booking.creatorSlug,
+        clientName: booking.clientName,
+        rating,
+        comment
+      });
+      booking.reviewed = true;
+      await booking.save();
+    } else {
+      review = {
+        _id: createMemoryId(),
+        booking: booking._id,
+        bookingRef: booking.bookingRef,
+        creator: booking.creator,
+        creatorSlug: booking.creatorSlug,
+        clientName: booking.clientName,
+        rating,
+        comment,
+        createdAt: new Date().toISOString()
+      };
+      memoryStore.reviews.unshift(review);
+      booking.reviewed = true;
+    }
+
+    await recalculateCreatorRating(booking.creator);
+
+    return res.status(201).json({ ok: true, review });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'A review has already been submitted for this booking.' });
+    }
+    return next(err);
+  }
+});
+
+// Admin: list all verified reviews
+app.get('/api/admin/reviews', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    if (!isDbConnected()) {
+      const reviews = memoryStore.reviews.map((r) => {
+        const c = memoryStore.creators.find((cr) => cr._id === r.creator);
+        return { ...r, creator: c ? { _id: c._id, name: c.name, city: c.city } : null };
+      });
+      return res.json({ reviews });
+    }
+
+    const reviews = await Review.find()
+      .populate('creator', 'name city')
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({ reviews });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Admin: delete a review and recalculate creator rating
+app.delete('/api/reviews/:id', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const validId = isDbConnected() ? mongoose.isValidObjectId(req.params.id) : isValidHexId(req.params.id);
+    if (!validId) {
+      return res.status(400).json({ error: 'Invalid review ID format.' });
+    }
+
+    if (!isDbConnected()) {
+      const idx = memoryStore.reviews.findIndex((r) => r._id === req.params.id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'Review not found.' });
+      }
+      const [deleted] = memoryStore.reviews.splice(idx, 1);
+      const booking = memoryStore.bookings.find((b) => b._id === deleted.booking);
+      if (booking) booking.reviewed = false;
+      recalculateMemoryCreatorRating(deleted.creator);
+      return res.json({ ok: true });
+    }
+
+    const deleted = await Review.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Review not found.' });
+    }
+    await Booking.findByIdAndUpdate(deleted.booking, { $set: { reviewed: false } });
+    await recalculateCreatorRating(deleted.creator);
+    return res.json({ ok: true });
   } catch (err) {
     return next(err);
   }
@@ -506,9 +1211,20 @@ app.patch('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next)
 
 app.delete('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
+    const validId = isDbConnected() ? mongoose.isValidObjectId(req.params.id) : isValidHexId(req.params.id);
+    if (!validId) {
       return res.status(400).json({ error: 'Invalid booking ID format.' });
     }
+
+    if (!isDbConnected()) {
+      const idx = memoryStore.bookings.findIndex((b) => b._id === req.params.id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'Booking not found.' });
+      }
+      memoryStore.bookings.splice(idx, 1);
+      return res.json({ ok: true });
+    }
+
     const deleted = await Booking.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ error: 'Booking not found.' });
@@ -519,43 +1235,97 @@ app.delete('/api/bookings/:id', requireAuth, requireAdmin, async (req, res, next
   }
 });
 
+const ALLOWED_CITIES = ['Hargeisa', 'Berbera', 'Burco', 'Borama'];
+const ALLOWED_SPECIALTIES = ['photography', 'videography', 'drone', 'events'];
+
+function sanitizeHttpUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const { name, roleEn, roleSo, city, specialty, rate, gear, bioEn, bioSo, coverUrl } = req.body;
-    if (!name || !city || !specialty || !rate || !gear) {
-      return res.status(400).json({ error: 'Name, city, specialty, rate, and gear are required.' });
+    const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 80) : '';
+    const roleEn = typeof req.body.roleEn === 'string' ? req.body.roleEn.trim().slice(0, 80) : '';
+    const roleSo = typeof req.body.roleSo === 'string' ? req.body.roleSo.trim().slice(0, 80) : '';
+    const city = typeof req.body.city === 'string' ? req.body.city.trim() : '';
+    const specialty = typeof req.body.specialty === 'string' ? req.body.specialty.trim() : '';
+    const numericRate = Number(req.body.rate);
+    const gear = typeof req.body.gear === 'string' ? req.body.gear.trim().slice(0, 120) : '';
+    const bioEn = typeof req.body.bioEn === 'string' ? req.body.bioEn.trim().slice(0, 400) : '';
+    const bioSo = typeof req.body.bioSo === 'string' ? req.body.bioSo.trim().slice(0, 400) : '';
+    const rawCover = typeof req.body.coverUrl === 'string' ? req.body.coverUrl.trim() : '';
+    const verified = Boolean(req.body.verified);
+    const availableThisWeek =
+      typeof req.body.availableThisWeek === 'boolean' ? req.body.availableThisWeek : true;
+
+    if (!name || !city || !specialty || !gear || !Number.isFinite(numericRate) || numericRate <= 0) {
+      return res.status(400).json({ error: 'Name, city, specialty, valid rate, and gear are required.' });
+    }
+    if (!ALLOWED_CITIES.includes(city)) {
+      return res.status(400).json({ error: 'Please select a valid city.' });
+    }
+    if (!ALLOWED_SPECIALTIES.includes(specialty)) {
+      return res.status(400).json({ error: 'Please select a valid specialty.' });
+    }
+    if (numericRate > 50000) {
+      return res.status(400).json({ error: 'Rate must be $50,000 or less.' });
+    }
+    if (rawCover && !sanitizeHttpUrl(rawCover)) {
+      return res.status(400).json({ error: 'Cover image URL must start with http:// or https://.' });
     }
 
-    const slug = `${name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-4)}`;
+    const slugBase =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 32) || 'creator';
+    const slug = `${slugBase}-${Date.now().toString().slice(-4)}`;
 
     const fallbackImg =
-      coverUrl?.trim() ||
+      sanitizeHttpUrl(rawCover) ||
       'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80';
 
-    const creator = await Creator.create({
+    const creatorData = {
       id: slug,
-      name: name.trim(),
-      role: { en: roleEn?.trim() || 'Visual Creator', so: roleSo?.trim() || 'Hal-abuur Muuqaal' },
+      name,
+      role: { en: roleEn || 'Visual Creator', so: roleSo || roleEn || 'Hal-abuur Muuqaal' },
       city,
       specialty,
-      rate: Number(rate),
+      rate: Math.round(numericRate),
       rateUnit: { en: '/ session', so: '/ fadhi' },
       rating: '5.0',
       reviews: 0,
-      availableThisWeek: true,
-      verified: false,
-      gear: gear.trim(),
+      availableThisWeek,
+      verified,
+      gear,
       hudSpec: '4K CINEMA',
       bio: {
-        en: bioEn?.trim() || 'Verified photography and videography specialist on Sahan.',
-        so: bioSo?.trim() || 'Xirfadle sawir iyo muuqaal oo la hubiyay.'
+        en: bioEn || `Verified ${specialty} specialist based in ${city}.`,
+        so: bioSo || bioEn || `Xirfadle sawir iyo muuqaal oo ku sugan ${city}.`
       },
       coverUrl: fallbackImg,
       gallery: [fallbackImg]
-    });
+    };
+
+    let creator;
+    if (isDbConnected()) {
+      creator = await Creator.create(creatorData);
+    } else {
+      creator = { ...creatorData, _id: createMemoryId(), createdAt: new Date().toISOString() };
+      memoryStore.creators.push(creator);
+    }
 
     return res.status(201).json({ creator });
   } catch (err) {
@@ -565,17 +1335,46 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
 
 app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const allowedFields = ['availableThisWeek', 'verified', 'rate', 'city', 'specialty', 'gear', 'name'];
     const update = {};
-    for (const key of allowedFields) {
-      if (key in req.body) update[key] = req.body[key];
+    if (typeof req.body.availableThisWeek === 'boolean') {
+      update.availableThisWeek = req.body.availableThisWeek;
     }
-    if ('rate' in update) {
-      const numericRate = Number(update.rate);
-      if (!Number.isFinite(numericRate) || numericRate <= 0) {
-        return res.status(400).json({ error: 'Rate must be a positive number.' });
+    if (typeof req.body.verified === 'boolean') {
+      update.verified = req.body.verified;
+    }
+    if (typeof req.body.name === 'string' && req.body.name.trim()) {
+      update.name = req.body.name.trim().slice(0, 80);
+    }
+    if (typeof req.body.gear === 'string' && req.body.gear.trim()) {
+      update.gear = req.body.gear.trim().slice(0, 120);
+    }
+    if ('city' in req.body) {
+      if (!ALLOWED_CITIES.includes(req.body.city)) {
+        return res.status(400).json({ error: 'Please select a valid city.' });
       }
-      update.rate = numericRate;
+      update.city = req.body.city;
+    }
+    if ('specialty' in req.body) {
+      if (!ALLOWED_SPECIALTIES.includes(req.body.specialty)) {
+        return res.status(400).json({ error: 'Please select a valid specialty.' });
+      }
+      update.specialty = req.body.specialty;
+    }
+    if ('rate' in req.body) {
+      const numericRate = Number(req.body.rate);
+      if (!Number.isFinite(numericRate) || numericRate <= 0 || numericRate > 50000) {
+        return res.status(400).json({ error: 'Rate must be a positive number up to $50,000.' });
+      }
+      update.rate = Math.round(numericRate);
+    }
+
+    if (!isDbConnected()) {
+      const creator = memoryStore.creators.find((c) => c.id === req.params.id);
+      if (!creator) {
+        return res.status(404).json({ error: 'Creator not found.' });
+      }
+      Object.assign(creator, update);
+      return res.json({ creator });
     }
 
     const creator = await Creator.findOneAndUpdate(
@@ -594,6 +1393,15 @@ app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next)
 
 app.delete('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
+    if (!isDbConnected()) {
+      const idx = memoryStore.creators.findIndex((c) => c.id === req.params.id);
+      if (idx === -1) {
+        return res.status(404).json({ error: 'Creator not found.' });
+      }
+      memoryStore.creators.splice(idx, 1);
+      return res.json({ ok: true });
+    }
+
     const deleted = await Creator.findOneAndDelete({ id: req.params.id });
     if (!deleted) {
       return res.status(404).json({ error: 'Creator not found.' });
@@ -604,6 +1412,34 @@ app.delete('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next
   }
 });
 
+// Serve built frontend static files
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  // Express 5-safe SPA fallback for non-API GET routes
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.path.startsWith('/api')) {
+      return res.sendFile(path.join(distDir, 'index.html'));
+    }
+    return next();
+  });
+}
+
+// Graceful fallback for Mongoose errors when database is offline
+app.use((err, req, res, next) => {
+  if (
+    err?.name === 'MongooseError' ||
+    err?.name === 'MongoNetworkError' ||
+    String(err?.message || '').includes('buffering timed out')
+  ) {
+    console.warn('[AI Studio] Database offline — returning fallback response');
+    if (req.method === 'GET') {
+      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
+    }
+    return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' });
+  }
+  return next(err);
+});
+
 // Centralized error handler
 app.use((err, _req, res, _next) => {
   console.error('Unhandled server error:', err);
@@ -611,21 +1447,19 @@ app.use((err, _req, res, _next) => {
 });
 
 async function startServer() {
-  if (!MONGO_URI) {
-    console.error('Missing MONGO_URI in .env. Please configure MongoDB Atlas first.');
-    process.exit(1);
-  }
-
-  try {
-    await mongoose.connect(MONGO_URI);
-    console.log('Connected to MongoDB Atlas (database: sahan)');
-  } catch (err) {
-    console.error('Failed to connect to MongoDB Atlas:', err.message);
-    process.exit(1);
+  if (MONGO_URI) {
+    try {
+      await mongoose.connect(MONGO_URI);
+      console.log('Connected to MongoDB Atlas (database: sahan)');
+    } catch (err) {
+      console.warn('MongoDB not connected — running with in-memory fallback store:', err.message);
+    }
+  } else {
+    console.warn('MONGO_URI not set — running with in-memory fallback store.');
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Sahan MERN backend (Express + MongoDB) running on http://0.0.0.0:${PORT}`);
+    console.log(`Sahan server running on http://0.0.0.0:${PORT}`);
   });
 
   server.on('error', (err) => {

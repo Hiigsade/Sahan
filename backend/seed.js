@@ -25,20 +25,24 @@ async function runSeed() {
   console.log(`Seeded ${seedCreators.length} creators into MongoDB.`);
 
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@sahan.so').toLowerCase().trim();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'SahanAdmin2026';
+  const adminPassword = process.env.ADMIN_PASSWORD || '';
 
-  const existingAdmin = await User.findOne({ email: adminEmail });
-  if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash(adminPassword, 10);
-    await User.create({
-      name: 'Sahan Admin',
-      email: adminEmail,
-      passwordHash,
-      role: 'admin'
-    });
-    console.log(`Created admin user: ${adminEmail}`);
+  if (!adminPassword) {
+    console.warn('ADMIN_PASSWORD is not set; skipping admin account creation. Use the first-run setup screen or set ADMIN_PASSWORD in environment.');
   } else {
-    console.log(`Admin user already exists: ${adminEmail}`);
+    const existingAdmin = await User.findOne({ email: adminEmail });
+    if (!existingAdmin) {
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
+      await User.create({
+        name: 'Sahan Admin',
+        email: adminEmail,
+        passwordHash,
+        role: 'admin'
+      });
+      console.log(`Created admin user: ${adminEmail}`);
+    } else {
+      console.log(`Admin user already exists: ${adminEmail}`);
+    }
   }
 
   await mongoose.disconnect();

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { copy } from '../data/sahanData';
+import { SahanMark } from './SahanLogo';
 
-export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
+export function Navbar({ lang, onLangChange, theme, onToggleTheme, currentPath = '/', onNavigate }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const t = copy[lang];
+
+  const normalizedPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : '/';
 
   useEffect(() => {
     const onScroll = () => {
@@ -19,68 +22,57 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [normalizedPath]);
+
+  const handleNav = (e, to) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    if (onNavigate) {
+      onNavigate(to);
+    } else {
+      window.location.assign(to);
+    }
+  };
+
+  const navItems = [
+    { path: '/creators', label: lang === 'so' ? 'Hal-abuurrada & Qiimaha' : 'Creators & Estimator' },
+    { path: '/services', label: t.nav_categories },
+    { path: '/packages', label: t.nav_packages },
+    { path: '/about', label: lang === 'so' ? 'Nagu saabsan' : 'About' }
+  ];
+
+  const isNavItemActive = (itemPath) => {
+    if (itemPath === '/creators') {
+      return normalizedPath === '/creators' || normalizedPath === '/estimator';
+    }
+    return normalizedPath === itemPath;
+  };
 
   return (
     <header className="navbar">
       <div className="container nav-inner">
-        <a href="#" className="brand" aria-label="Sahan Home">
-          <svg
-            className="brand-mark"
-            width="32"
-            height="32"
-            viewBox="0 0 64 64"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              d="M12 21V15C12 13.3431 13.3431 12 15 12H21"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M43 12H49C50.6569 12 52 13.3431 52 15V21"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M12 43V49C12 50.6569 13.3431 52 15 52H21"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M43 52H49C50.6569 52 52 50.6569 52 49V43"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-            <circle cx="32" cy="32" r="12" stroke="currentColor" strokeWidth="4" />
-            <path
-              d="M25.5 23.5L32 20"
-              stroke={theme === 'dark' ? '#C8FF1A' : '#84CC16'}
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M38.5 40.5L32 44"
-              stroke={theme === 'dark' ? '#C8FF1A' : '#84CC16'}
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-            <circle className="brand-pulse" cx="32" cy="32" r="4.25" fill="#C8FF1A" />
-          </svg>
-          <span className="brand-word">Sahan</span>
+        <a
+          href="/"
+          className="brand"
+          aria-label="Sahan Home"
+          onClick={(e) => handleNav(e, '/')}
+        >
+          <SahanMark size={34} />
+          <span className="brand-word">SAHAN</span>
         </a>
 
         <nav className="nav-links" aria-label="Primary navigation">
-          <a href="#creators">{t.nav_creators}</a>
-          <a href="#estimator">{t.nav_estimator}</a>
-          <a href="#categories">{t.nav_categories}</a>
-          <a href="#packages">{t.nav_packages}</a>
+          {navItems.map((item) => (
+            <a
+              key={item.path}
+              href={item.path}
+              className={isNavItemActive(item.path) ? 'active' : ''}
+              aria-current={isNavItemActive(item.path) ? 'page' : undefined}
+              onClick={(e) => handleNav(e, item.path)}
+            >
+              {item.label}
+            </a>
+          ))}
         </nav>
 
         <div className="nav-actions">
@@ -120,7 +112,11 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
             </button>
           </div>
 
-          <a href="#creators" className="btn btn-primary btn-sm nav-cta-desktop">
+          <a
+            href="/creators"
+            className="btn btn-primary btn-sm nav-cta-desktop"
+            onClick={(e) => handleNav(e, '/creators')}
+          >
             {t.nav_cta}
           </a>
 
@@ -141,22 +137,28 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme }) {
       </div>
 
       <div className={`mobile-drawer ${menuOpen ? 'open' : ''}`}>
-        <a href="#creators" onClick={() => setMenuOpen(false)}>
-          {t.nav_creators}
+        <a
+          href="/"
+          className={normalizedPath === '/' ? 'active' : ''}
+          onClick={(e) => handleNav(e, '/')}
+        >
+          {lang === 'so' ? 'Bogga Hore' : 'Home'}
         </a>
-        <a href="#estimator" onClick={() => setMenuOpen(false)}>
-          {t.nav_estimator}
-        </a>
-        <a href="#categories" onClick={() => setMenuOpen(false)}>
-          {t.nav_categories}
-        </a>
-        <a href="#packages" onClick={() => setMenuOpen(false)}>
-          {t.nav_packages}
-        </a>
-        <a href="#faq" onClick={() => setMenuOpen(false)}>
-          {t.nav_faq}
-        </a>
-        <a href="#creators" className="btn btn-primary btn-sm" onClick={() => setMenuOpen(false)}>
+        {navItems.map((item) => (
+          <a
+            key={item.path}
+            href={item.path}
+            className={isNavItemActive(item.path) ? 'active' : ''}
+            onClick={(e) => handleNav(e, item.path)}
+          >
+            {item.label}
+          </a>
+        ))}
+        <a
+          href="/creators"
+          className="btn btn-primary btn-sm"
+          onClick={(e) => handleNav(e, '/creators')}
+        >
           {t.nav_cta}
         </a>
       </div>

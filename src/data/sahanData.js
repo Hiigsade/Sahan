@@ -1,31 +1,45 @@
+export const SAHAN_NUMBERS = {
+  paymentDisplay: '63/656249555',
+  contactDisplay: '63/657747744',
+  zaad: '636249555',
+  edahab: '656249555',
+  telesom: '637747744',
+  somtel: '657747744'
+};
+
 export const heroSlides = [
   {
-    id: 'cinema',
-    image:
-      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1100&q=80',
-    title: { en: 'Commercial Film · Hargeisa', so: 'Filim Ganacsi · Hargeisa' },
-    meta: { en: '4K Cinema · Studio Lighting', so: '4K Cinema · Nalal Istuudiyo' }
+    id: 'sony-alpha',
+    folder: '/assets/hero-camera',
+    frameCount: 75,
+    autoFps: 12,
+    mode: 'loop',
+    dragPixelsPerTurn: 360,
+    maxYawDrag: 10,
+    label: { en: 'Sony Alpha', so: 'Sony Alpha' },
+    title: { en: 'Sony Alpha 7R · Cinema', so: 'Sony Alpha 7R · Cinema' }
   },
   {
-    id: 'aerial',
-    image:
-      'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1100&q=80',
-    title: { en: 'Coastal Drone · Berbera', so: 'Duubis Drone · Berbera' },
-    meta: { en: '5.1K Aerials · Real Estate', so: '5.1K Hawada Sare · Guryo' }
+    id: 'osmo-pocket',
+    folder: '/assets/hero-osmo',
+    frameCount: 33,
+    autoFps: 9,
+    mode: 'pingpong',
+    dragPixelsPerTurn: 240,
+    maxYawDrag: 18,
+    label: { en: 'Osmo Pocket 3', so: 'Osmo Pocket 3' },
+    title: { en: 'DJI Osmo Pocket 3 · Gimbal', so: 'DJI Osmo Pocket 3 · Gimbal' }
   },
   {
-    id: 'wedding',
-    image:
-      'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=1100&q=80',
-    title: { en: 'Wedding Stories · Hargeisa', so: 'Aroosyo · Hargeisa' },
-    meta: { en: 'Multi-Camera · 72h Delivery', so: 'Laba Kaamiro · 72 Saac' }
-  },
-  {
-    id: 'portrait',
-    image:
-      'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=1100&q=80',
-    title: { en: 'Studio Portraits · Borama', so: 'Sawirro Istuudiyo · Borama' },
-    meta: { en: 'Editorial · 48h Gallery', so: 'Tayo Sare · 48 Saac' }
+    id: 'dji-drone',
+    folder: '/assets/hero-drone',
+    frameCount: 63,
+    autoFps: 10,
+    mode: 'pingpong',
+    dragPixelsPerTurn: 320,
+    maxYawDrag: 14,
+    label: { en: 'DJI Drone', so: 'DJI Drone' },
+    title: { en: 'DJI Air Drone · Aerial', so: 'DJI Air Drone · Aerial' }
   }
 ];
 
@@ -62,6 +76,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1579632652768-6cb9dcf85912?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/41145/41145-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/ayaanlevisuals',
+      tiktok: 'https://tiktok.com/@ayaanlevisuals',
+      youtube: 'https://youtube.com/@ayaanlevisuals',
+      facebook: 'https://facebook.com/ayaanlevisuals'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1579632652768-6cb9dcf85912?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=900&q=80',
@@ -90,6 +111,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/40581/40581-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/hodancabdilens',
+      tiktok: 'https://tiktok.com/@hodancabdilens',
+      youtube: 'https://youtube.com/@hodancabdilens',
+      facebook: 'https://facebook.com/hodancabdilens'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1554048612-b6a482bc67e5?auto=format&fit=crop&w=900&q=80',
@@ -118,6 +146,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/4445/4445-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/guuleedaerials',
+      tiktok: 'https://tiktok.com/@guuleedaerials',
+      youtube: 'https://youtube.com/@guuleedaerials',
+      facebook: 'https://facebook.com/guuleedaerials'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=900&q=80',
@@ -146,6 +181,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/40788/40788-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/sahalmediacrew',
+      tiktok: 'https://tiktok.com/@sahalmediacrew',
+      youtube: 'https://youtube.com/@sahalmediacrew',
+      facebook: 'https://facebook.com/sahalmediacrew'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=80',
@@ -174,6 +216,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/34565/34565-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/nasteexofilms',
+      tiktok: 'https://tiktok.com/@nasteexofilms',
+      youtube: 'https://youtube.com/@nasteexofilms',
+      facebook: 'https://facebook.com/nasteexofilms'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1579632652768-6cb9dcf85912?auto=format&fit=crop&w=900&q=80',
@@ -202,6 +251,13 @@ export const creators = [
     },
     coverUrl:
       'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
+    videoUrl: 'https://assets.mixkit.co/videos/32843/32843-720.mp4',
+    socials: {
+      instagram: 'https://instagram.com/khalidframes',
+      tiktok: 'https://tiktok.com/@khalidframes',
+      youtube: 'https://youtube.com/@khalidframes',
+      facebook: 'https://facebook.com/khalidframes'
+    },
     gallery: [
       'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=80',
@@ -382,7 +438,7 @@ export const copy = {
     cta_btn: 'Explore creators',
     footer_copy: '© 2026 Sahan Marketplace, Hargeisa.',
     footer_terms: 'Quality Standards',
-    footer_contact: '+252 63 774 7744',
+    footer_contact: '63/657747744',
 
     modal_gear: 'Camera gear',
     modal_book_title: 'Request a booking',
@@ -496,7 +552,7 @@ export const copy = {
     cta_btn: 'Eeg hal-abuurrada',
     footer_copy: '© 2026 Sahan Marketplace, Hargeisa.',
     footer_terms: 'Heerarka Tayada',
-    footer_contact: '+252 63 774 7744',
+    footer_contact: '63/657747744',
 
     modal_gear: 'Qalabka muhiimka ah',
     modal_book_title: 'Codso ballan',

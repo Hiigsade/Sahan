@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
+import { getJwtSecret, isDbConnected, memoryStore } from '../store.js';
 
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
@@ -10,12 +11,16 @@ export async function requireAuth(req, res, next) {
   }
 
   try {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      return res.status(500).json({ error: 'JWT_SECRET is not configured on the server.' });
-    }
+    const secret = getJwtSecret();
     const decoded = jwt.verify(token, secret);
-    const user = await User.findById(decoded.userId).select('-passwordHash').lean();
+
+    let user;
+    if (isDbConnected()) {
+      user = await User.findById(decoded.userId).select('-passwordHash').lean();
+    } else {
+      user = memoryStore.users.find((u) => u._id === decoded.userId) || null;
+    }
+
     if (!user) {
       return res.status(401).json({ error: 'Account no longer exists.' });
     }
@@ -23,7 +28,8 @@ export async function requireAuth(req, res, next) {
       userId: user._id.toString(),
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      creatorSlug: user.creatorSlug || null
     };
     return next();
   } catch {
@@ -40,4 +46,3 @@ export function requireAdmin(req, res, next) {
   }
   return next();
 }
-
