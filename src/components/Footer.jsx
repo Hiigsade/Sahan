@@ -360,7 +360,7 @@ export function Footer({
                     href={`tel:+252${SAHAN_NUMBERS.telesom}`}
                     className="sahan-footer-num-val sahan-num-fmt"
                   >
-                    <em className="sahan-num-prefix">63/65</em>7747744
+                    <em className="sahan-num-prefix">63/65 </em>7747744
                   </a>
                 </div>
                 <button
@@ -379,7 +379,7 @@ export function Footer({
                     href={`tel:+252${SAHAN_NUMBERS.zaad}`}
                     className="sahan-footer-num-val sahan-num-fmt"
                   >
-                    <em className="sahan-num-prefix">63/65</em>6249555
+                    <em className="sahan-num-prefix">63/65 </em>6249555
                   </a>
                 </div>
                 <button
@@ -411,32 +411,6 @@ export function Footer({
               {ft.admin}
             </a>
           </div>
-
-          {onLangChange && (
-            <div className="sahan-footer-utilities">
-              <div
-                className="sahan-footer-lang"
-                role="group"
-                aria-label="Language"
-              >
-                <button
-                  type="button"
-                  className={lang === "en" ? "is-active" : ""}
-                  onClick={() => onLangChange("en")}
-                >
-                  EN
-                </button>
-                <span aria-hidden="true">/</span>
-                <button
-                  type="button"
-                  className={lang === "so" ? "is-active" : ""}
-                  onClick={() => onLangChange("so")}
-                >
-                  SO
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </footer>

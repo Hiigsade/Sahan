@@ -174,13 +174,13 @@ export function AboutPage({ lang = 'en', onNavigate, verifiedCount = 6 }) {
               <a href={`tel:+252${SAHAN_NUMBERS.telesom}`} className="about-num-pill">
                 <small>{t.callLabel}</small>
                 <span className="sahan-num-fmt">
-                  <em className="sahan-num-prefix">63/65</em>7747744
+                  <em className="sahan-num-prefix">63/65 </em>7747744
                 </span>
               </a>
               <a href={`tel:+252${SAHAN_NUMBERS.zaad}`} className="about-num-pill">
                 <small>{t.payLabel}</small>
                 <span className="sahan-num-fmt">
-                  <em className="sahan-num-prefix">63/65</em>6249555
+                  <em className="sahan-num-prefix">63/65 </em>6249555
                 </span>
               </a>
             </div>

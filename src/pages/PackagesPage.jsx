@@ -41,47 +41,9 @@ const pkgPlans = [
     }
   },
   {
-    id: 'wedding',
-    specialty: 'events',
-    icon: '02',
-    price: 240,
-    action: 'creators',
-    featured: true,
-    en: {
-      name: 'Event & Wedding',
-      tag: 'Most popular',
-      desc: 'Complete photo and 4K highlight film coverage for weddings, henna nights, and events.',
-      unit: '/ full event',
-      unitMonthly: '/ mo (event crew)',
-      cta: 'Find event crews',
-      features: [
-        'Full-day photo & video coverage',
-        '2–3 min 4K highlight film',
-        '80+ color-graded photos',
-        'Wireless audio + backup gear',
-        '5-day delivery'
-      ]
-    },
-    so: {
-      name: 'Aroos & Xaflad',
-      tag: 'Ugu caansan',
-      desc: 'Duubis sawir iyo muuqaal 4K ah oo dhammaystiran oo loogu talagalay aroosyada iyo xafladaha.',
-      unit: '/ munaasabad',
-      unitMonthly: '/ bishii (koox)',
-      cta: 'Hel kooxda arooska',
-      features: [
-        'Duubis maalin buuxda (sawir & muuqaal)',
-        'Filim kooban oo 2–3 daqiiqo ah (4K)',
-        '80+ sawir oo tayo sare leh',
-        'Makarafoon wireless & qalab keyd ah',
-        '5 maalmood gudahood'
-      ]
-    }
-  },
-  {
     id: 'drone',
     specialty: 'drone',
-    icon: '03',
+    icon: '02',
     price: 220,
     action: 'creators',
     featured: false,
@@ -113,6 +75,44 @@ const pkgPlans = [
         '20 sawir oo bannaanka ah',
         'Muuqaal toosan oo baraha bulshada ah',
         '48 saacadood gudahood'
+      ]
+    }
+  },
+  {
+    id: 'wedding',
+    specialty: 'events',
+    icon: '03',
+    price: 240,
+    action: 'creators',
+    featured: true,
+    en: {
+      name: 'Event & Wedding',
+      tag: 'Most popular',
+      desc: 'Complete photo and 4K highlight film coverage for weddings, henna nights, and events.',
+      unit: '/ full event',
+      unitMonthly: '/ mo (event)',
+      cta: 'Find event crews',
+      features: [
+        'Full-day photo & video coverage',
+        '2–3 min 4K highlight film',
+        '80+ color-graded photos',
+        'Wireless audio + backup gear',
+        '5-day delivery'
+      ]
+    },
+    so: {
+      name: 'Aroos & Xaflad',
+      tag: 'Ugu caansan',
+      desc: 'Duubis sawir iyo muuqaal 4K ah oo dhammaystiran oo loogu talagalay aroosyada iyo xafladaha.',
+      unit: '/ munaasabad',
+      unitMonthly: '/ bishii (koox)',
+      cta: 'Hel kooxda arooska',
+      features: [
+        'Duubis maalin buuxda (sawir & muuqaal)',
+        'Filim kooban oo 2–3 daqiiqo ah (4K)',
+        '80+ sawir oo tayo sare leh',
+        'Makarafoon wireless & qalab keyd ah',
+        '5 maalmood gudahood'
       ]
     }
   },

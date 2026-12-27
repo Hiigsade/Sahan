@@ -434,7 +434,7 @@ export const copy = {
 
     cta_title: 'Ready to book your shoot?',
     cta_desc:
-      'Browse our creators above or send your details to get matched with someone available today.',
+      'Browse verified creators across Hargeisa, Berbera, Burco, and Borama, or share your shoot details to get matched today.',
     cta_btn: 'Explore creators',
     footer_copy: '© 2026 Sahan Marketplace, Hargeisa.',
     footer_terms: 'Quality Standards',
@@ -548,7 +548,7 @@ export const copy = {
 
     cta_title: 'Diyaar ma u tahay inaad ballansato duubistaada?',
     cta_desc:
-      'Ka dooro xirfadlayaasha kore ama soo dir faahfaahintaada si aan kuugu xirno cidda diyaarka ah maanta.',
+      'Ka dooro xirfadlayaasha la hubiyay ee Hargeisa, Berbera, Burco, iyo Borama, ama soo dir faahfaahintaada si aan kuugu xirno maanta.',
     cta_btn: 'Eeg hal-abuurrada',
     footer_copy: '© 2026 Sahan Marketplace, Hargeisa.',
     footer_terms: 'Heerarka Tayada',
