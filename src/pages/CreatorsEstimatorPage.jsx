@@ -223,21 +223,10 @@ export function CreatorsEstimatorPage({
   };
 
   return (
-    <section id="creators" className="subpage-section ce-page">
+    <section id="creators" className="subpage-section ce-page ce-page-clean">
       <div className="container">
-        <a
-          href="/"
-          className="subpage-back-link"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate('/');
-          }}
-        >
-          {ui.back}
-        </a>
-
-        {/* Unified Editorial Header */}
-        <header className="ce-header">
+        {/* Compact Editorial Header */}
+        <header className="ce-header ce-header-compact">
           <div className="ce-header-copy">
             <span className="directory-eyebrow">
               <span className="directory-eyebrow-dot" aria-hidden="true" />
@@ -441,6 +430,29 @@ export function CreatorsEstimatorPage({
                     onToggleLike={onToggleSaveCreator}
                   />
                 ))}
+                {!onlySaved && filteredCreators.length % 3 === 2 && (
+                  <article className="creator-join-card">
+                    <div className="creator-join-inner">
+                      <h3>
+                        {lang === 'so'
+                          ? 'Ma tahay sawirqaade ama filim-duube?'
+                          : 'Are you a photographer or filmmaker?'}
+                      </h3>
+                      <p>
+                        {lang === 'so'
+                          ? 'Ku soo biir SAHAN si laguu hubiyo oo aad u hesho macaamiil dhab ah.'
+                          : 'Get vetted by the SAHAN team and receive direct bookings across Somaliland.'}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => onNavigate('/about')}
+                      >
+                        {lang === 'so' ? 'Sida loogu soo biiro' : 'How to join'}
+                      </button>
+                    </div>
+                  </article>
+                )}
               </div>
             )}
           </div>

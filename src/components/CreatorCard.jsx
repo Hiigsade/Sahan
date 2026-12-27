@@ -120,7 +120,6 @@ export function CreatorCard({ creator, lang, index, onSelect, isLiked = false, o
             }}
           />
           <div className="creator-cover-scrim" aria-hidden="true" />
-          <div className="card-shimmer" aria-hidden="true" />
           <span className="cover-city-pill">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
@@ -161,16 +160,12 @@ export function CreatorCard({ creator, lang, index, onSelect, isLiked = false, o
               <span>{loveCount}</span>
             </button>
           )}
-
-          <div className="cover-bottom-bar" aria-hidden="true">
-            <span className="cover-spec-chip">{creator.hudSpec || '4K CINEMA'}</span>
-            <span className="cover-specialty-chip">{specLabel}</span>
-          </div>
         </div>
 
         <div className="creator-body">
           <div className="creator-top">
             <div className="creator-identity">
+              <div className="creator-specialty-kicker">{specLabel}</div>
               <h3 className="creator-name">
                 <span>{creator.name}</span>
                 {creator.verified && (
@@ -214,11 +209,10 @@ export function CreatorCard({ creator, lang, index, onSelect, isLiked = false, o
         </div>
         <button
           type="button"
-          className="btn btn-primary btn-sm btn-arrow"
+          className="btn btn-sm btn-card-profile"
           onClick={() => onSelect(creator)}
         >
-          <span>{lang === 'so' ? 'Eeg & ballanso' : 'View profile'}</span>
-          <span className="arrow-glyph" aria-hidden="true">→</span>
+          {lang === 'so' ? 'Eeg & ballanso' : 'View profile'}
         </button>
       </div>
     </article>
