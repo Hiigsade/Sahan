@@ -310,9 +310,7 @@ export function Footer({
               </li>
               <li>
                 <a href="/creators" onClick={(e) => goTo(e, "/creators")}>
-                  {lang === "so"
-                    ? "Hal-abuurrada & Qiimaha"
-                    : "Creators & Estimator"}
+                  {lang === "so" ? "Hal-abuurrada" : "Creators"}
                 </a>
               </li>
               <li>

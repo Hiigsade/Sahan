@@ -14,10 +14,10 @@ const BUDGET_OPTIONS = [
 const UI_COPY = {
   en: {
     back: '← Back to home',
-    eyebrow: 'Creators & Cost Estimator',
-    title: 'Find creators and estimate your shoot',
+    eyebrow: 'Creators Directory',
+    title: 'Find verified creators for your shoot',
     subtitle:
-      'Filter verified photographers, filmmakers, and drone pros by specialty, city, budget, and availability while building your real-time shoot estimate side by side.',
+      'Filter verified photographers, filmmakers, and drone pros by specialty, city, budget, and availability across Somaliland.',
     kpiVerified: 'Verified pros',
     kpiAvailable: 'Available now',
     kpiRating: 'Avg rating',
@@ -45,10 +45,10 @@ const UI_COPY = {
   },
   so: {
     back: '← Ku noqo bogga hore',
-    eyebrow: 'Hal-abuurrada & Xisaabiyaha',
-    title: 'Hel xirfadlayaal kuna xisaabi duubistaada',
+    eyebrow: 'Liiska Hal-abuurrada',
+    title: 'Hel xirfadlayaal la hubiyay',
     subtitle:
-      'Ku shaandhee sawirqaadeyaasha, muuqaal-duubayaasha, iyo drone pros qaybta, magaalada, miisaaniyadda, iyo diyaar-ahaanshaha adigoo dhinac kale ka xisaabinaya qiimaha.',
+      'Ku shaandhee sawirqaadeyaasha, muuqaal-duubayaasha, iyo drone pros qaybta, magaalada, miisaaniyadda, iyo diyaar-ahaanshaha.',
     kpiVerified: 'La hubiyay',
     kpiAvailable: 'Diyaar hadda',
     kpiRating: 'Celcelis qiimeyn',
@@ -265,20 +265,11 @@ export function CreatorsEstimatorPage({
               </div>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-outline btn-sm ce-jump-btn"
-              onClick={() =>
-                estimatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-            >
-              {ui.jumpEst}
-            </button>
           </div>
         </header>
 
-        {/* Split Professional Workspace: Directory + Sticky Cost Estimator */}
-        <div className="ce-workspace">
+        {/* Full-width Filterable Creators Directory */}
+        <div className="ce-workspace ce-workspace-full">
           {/* LEFT: Filterable Creators Directory */}
           <div className="ce-directory-col" ref={resultsRef}>
             <div className="ce-filter-panel">
@@ -453,131 +444,6 @@ export function CreatorsEstimatorPage({
               </div>
             )}
           </div>
-
-          {/* RIGHT: Sticky Live Shoot Cost Estimator */}
-          <aside className="ce-estimator-col" ref={estimatorRef} aria-label="Shoot cost estimator">
-            <div className="ce-est-card">
-              <div className="ce-est-head">
-                <div>
-                  <span className="ce-est-eyebrow">{ui.estEyebrow}</span>
-                  <h2>{ui.estTitle}</h2>
-                  <p>{ui.estSub}</p>
-                </div>
-                <span className="ce-est-turnaround">{activePreset.turnaround[lang]}</span>
-              </div>
-
-              {/* Step 1: Shoot Type Presets */}
-              <div className="ce-est-group">
-                <div className="ce-est-label">{ui.estStep1}</div>
-                <div className="ce-preset-stack" role="radiogroup" aria-label={ui.estStep1}>
-                  {shootPresets.map((preset) => {
-                    const isSelected = activePresetId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        className={`ce-preset-btn ${isSelected ? 'is-active' : ''}`}
-                        onClick={() => setActivePresetId(preset.id)}
-                      >
-                        <div className="ce-preset-top">
-                          <strong>{preset.title[lang]}</strong>
-                          <span className="ce-preset-price">${preset.basePrice}</span>
-                        </div>
-                        <span className="ce-preset-desc">{preset.desc[lang]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Step 2: Optional Add-ons */}
-              <div className="ce-est-group">
-                <div className="ce-est-label-row">
-                  <span className="ce-est-label">{ui.estStep2}</span>
-                  {selectedAddons.length > 0 && onClearAddons && (
-                    <button
-                      type="button"
-                      className="ce-clear-addons-btn"
-                      onClick={onClearAddons}
-                    >
-                      {ui.estClearBtn}
-                    </button>
-                  )}
-                </div>
-                <div className="ce-addon-stack">
-                  {addonOptions.map((addon) => {
-                    const isSelected = selectedAddons.includes(addon.id);
-                    return (
-                      <button
-                        key={addon.id}
-                        type="button"
-                        className={`ce-addon-btn ${isSelected ? 'is-active' : ''}`}
-                        aria-pressed={isSelected}
-                        onClick={() => onToggleAddon(addon.id)}
-                      >
-                        <span className="ce-addon-left">
-                          <span className="ce-addon-check" aria-hidden="true">
-                            {isSelected ? '✓' : ''}
-                          </span>
-                          <span>{addon.label[lang]}</span>
-                        </span>
-                        <span className="ce-addon-price">+${addon.price}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Breakdown & Total */}
-              <div className="ce-est-summary">
-                <div className="ce-breakdown-rows">
-                  <div>
-                    <span>{ui.estBase}</span>
-                    <strong>${activePreset.basePrice}</strong>
-                  </div>
-                  <div>
-                    <span>{ui.estAddons}</span>
-                    <strong>{addonsSum > 0 ? `+$${addonsSum}` : ui.noAddons}</strong>
-                  </div>
-                  <div className="ce-breakdown-deposit">
-                    <span>{ui.estDeposit} (Zaad/eDahab)</span>
-                    <strong>${depositAmount}</strong>
-                  </div>
-                </div>
-
-                <div className="ce-total-row">
-                  <div>
-                    <div className="ce-total-label">{ui.estTotal}</div>
-                    <div className="ce-total-match">
-                      {presetMatchingCreatorsCount} {ui.estMatchCount}
-                    </div>
-                  </div>
-                  <div className="ce-total-value">${animatedTotal}</div>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-primary ce-match-cta"
-                  onClick={applyEstimateToDirectory}
-                >
-                  <span>{ui.estMatchBtn}</span>
-                  <span aria-hidden="true">→</span>
-                </button>
-
-                <div className="ce-est-payline">
-                  <span>
-                    Zaad/eDahab: <strong className="sahan-num-fmt"><em className="sahan-num-prefix">63/65</em>{SAHAN_NUMBERS.zaad.slice(2)}</strong>
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <a href={`tel:+252${SAHAN_NUMBERS.telesom}`} className="sahan-num-fmt">
-                    <em className="sahan-num-prefix">63/65</em>{SAHAN_NUMBERS.telesom.slice(2)}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </aside>
         </div>
       </div>
     </section>
