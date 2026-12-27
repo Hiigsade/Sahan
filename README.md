@@ -27,6 +27,6 @@ json
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }
 }
-
+ thank you 
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
