@@ -198,8 +198,8 @@ img {
 }
 
 .lang-btn.active {
-  background: var(--lime);
-  color: #09090b;
+  background: var(--text);
+  color: var(--bg);
 }
 
 .mobile-menu-btn {
@@ -6885,6 +6885,208 @@ section {
 
 .ce-workspace-full .ce-creators-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ==================== EDITORIAL CINEMA HERO REDESIGN ==================== */
+.hero-editorial {
+  position: relative;
+  padding: 40px 0 44px;
+  min-height: calc(100vh - 76px);
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hero-editorial-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.hero-editorial-copy {
+  max-width: 560px;
+}
+
+.hero-editorial-title {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(2.45rem, 4.35vw, 3.85rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin: 0 0 20px;
+}
+
+.hero-editorial-sub {
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.62;
+  color: var(--muted);
+  max-width: 46ch;
+  margin: 0 0 30px;
+}
+
+.hero-editorial-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 34px;
+}
+
+.hero-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.hero-trust-row strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hero-trust-sep {
+  opacity: 0.35;
+}
+
+.hero-media-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hero-photo-frame {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  max-height: 62vh;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #121215;
+  border: 1px solid var(--border);
+}
+
+.hero-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 0.65s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-photo-img.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hero-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.16) 44%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.hero-photo-caption {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 2;
+}
+
+.hero-photo-title {
+  color: #ffffff;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero-photo-meta {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.hero-photo-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hero-photo-tab {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.hero-photo-tab:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.hero-photo-tab.is-active {
+  color: var(--text);
+  border-color: var(--text);
+  background: var(--surface);
+}
+
+@media (max-width: 980px) {
+  .hero-editorial {
+    min-height: auto;
+    padding: 36px 0 40px;
+  }
+  .hero-editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .hero-editorial-copy {
+    max-width: 100%;
+  }
+  .hero-photo-frame {
+    max-height: none;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-photo-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-trust-sep {
+    display: none;
+  }
+  .hero-trust-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
 }
 
 @media (max-width: 1024px) {

@@ -318,73 +318,28 @@ export function App() {
         {/* HOME PAGE */}
         {isHomePage && (
           <>
-            {/* Architectural Split Hero */}
-            <section
-              className="hero"
-              ref={heroRef}
-              onMouseMove={handleHeroMouseMove}
-            >
-              <div className="hero-grid-bg" aria-hidden="true" />
-              <div className="hero-aura" aria-hidden="true" />
-              <div className="container hero-grid">
-                <div className="hero-copy">
-                  <div className="hero-pill hero-enter-1">
-                    <span className="hero-pill-dot" aria-hidden="true" />
-                    <span>
-                      {lang === "en"
-                        ? `${verifiedCreatorCount} verified creators · Instant Zaad & eDahab booking`
-                        : `${verifiedCreatorCount} xirfadlayaal la hubiyay · Zaad & eDahab`}
-                    </span>
-                  </div>
-                  <div
-                    key={`hero-lockup-${theme}`}
-                    className={`sahan-hero-lockup ${theme === "dark" ? "is-dark" : "is-light"}`}
-                  >
-                    <h1
-                      className="sahan-wordmark"
-                      aria-label="the SAHAN Center"
-                    >
-                      <span className="sahan-wm-line sahan-wm-top">
-                        <span className="sahan-wm-inner">the</span>
-                      </span>
-                      <span className="sahan-wm-line sahan-wm-mid">
-                        <span className="sahan-wm-inner sahan-wm-lime">
-                          SAHAN
-                        </span>
-                      </span>
-                      <span className="sahan-wm-line sahan-wm-bot">
-                        <span className="sahan-wm-inner">Center</span>
-                      </span>
-                    </h1>
+            {/* Editorial Cinema Split Hero */}
+            <section className="hero hero-editorial" ref={heroRef}>
+              <div className="container hero-editorial-grid">
+                <div className="hero-editorial-copy">
+                  <h1 className="hero-editorial-title">
+                    {lang === "en"
+                      ? "Book verified photographers and filmmakers in Somaliland."
+                      : "Ballanso sawirqaadeyaal iyo filim-duubayaal la hubiyay."}
+                  </h1>
+                  <p className="hero-editorial-sub">
+                    {lang === "en"
+                      ? "Compare real portfolios, see clear prices upfront, and reserve your date directly with Zaad or eDahab."
+                      : "Isbarbar dhig shaqooyinka dhabta ah, arag qiime cad, kuna ballanso Zaad ama eDahab."}
+                  </p>
 
-                    <div
-                      className="sahan-split-badge"
-                      aria-label="SAHAN Connect Businesses SCB 2027 AI Chatbot"
-                    >
-                      <div className="sahan-split-left">
-                        <span>SAHAN</span>
-                        <span className="is-accent">CONNECT</span>
-                        <span>BUSINESSES</span>
-                      </div>
-                      <div className="sahan-split-right">
-                        <span className="sahan-split-year">
-                          <strong>SCB.</strong>{" "}
-                          <em className="is-accent">2027</em>
-                        </span>
-                        <span className="sahan-split-sub">AI CHATBOT</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="hero-cta hero-enter-3">
+                  <div className="hero-editorial-cta">
                     <a
                       href="/creators"
-                      className="btn btn-primary btn-arrow"
+                      className="btn btn-primary"
                       onClick={(e) => goTo(e, "/creators")}
                     >
-                      <span>{t.hero_btn_browse}</span>
-                      <span className="arrow-glyph" aria-hidden="true">
-                        →
-                      </span>
+                      {t.hero_btn_browse}
                     </a>
                     <a
                       href="/packages"
@@ -395,21 +350,22 @@ export function App() {
                     </a>
                   </div>
 
-                  <div className="hero-stats hero-enter-4">
-                    <div>
-                      <div className="stat-value">{statCreators}</div>
-                      <div className="stat-label">{t.stat_1_lbl}</div>
-                    </div>
-                    <div>
-                      <div className="stat-value">
-                        {statHours} {lang === "en" ? "hours" : "saac"}
-                      </div>
-                      <div className="stat-label">{t.stat_2_lbl}</div>
-                    </div>
-                    <div>
-                      <div className="stat-value">{t.stat_3_val}</div>
-                      <div className="stat-label">{t.stat_3_lbl}</div>
-                    </div>
+                  <div className="hero-trust-row">
+                    <span>
+                      <strong>{statCreators}</strong>{" "}
+                      {lang === "en" ? "verified creators" : "xirfadlayaal la hubiyay"}
+                    </span>
+                    <span className="hero-trust-sep" aria-hidden="true">|</span>
+                    <span>
+                      <strong>{statHours}h</strong>{" "}
+                      {lang === "en" ? "average delivery" : "gudbinta celceliska"}
+                    </span>
+                    <span className="hero-trust-sep" aria-hidden="true">|</span>
+                    <span>
+                      {lang === "en"
+                        ? "Hargeisa, Berbera, Burco, Borama"
+                        : "Hargeisa, Berbera, Burco, Borama"}
+                    </span>
                   </div>
                 </div>
 
