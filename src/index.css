@@ -7074,6 +7074,73 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== SHARP COMPACT CREATOR MODAL ==================== */
+.modal-panel {
+  max-width: 640px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.72) !important;
+  scrollbar-width: thin;
+}
+
+.modal-header {
+  padding: 14px 18px !important;
+}
+
+.modal-header h3,
+.modal-title {
+  font-size: 1.05rem !important;
+  letter-spacing: -0.015em;
+}
+
+.modal-stepper {
+  padding: 10px 18px !important;
+}
+
+.modal-content {
+  padding: 14px 18px 16px !important;
+  gap: 12px !important;
+}
+
+.modal-preview-frame.modal-video-frame {
+  border-radius: 10px !important;
+  max-height: 270px !important;
+  aspect-ratio: 16 / 9;
+}
+
+.modal-preview-video {
+  max-height: 270px !important;
+  object-fit: cover;
+}
+
+.creator-info-grid {
+  gap: 8px !important;
+}
+
+.creator-info-cell {
+  padding: 9px 11px !important;
+  border-radius: 9px !important;
+}
+
+.creator-info-label {
+  font-size: 0.68rem !important;
+}
+
+.creator-info-value {
+  font-size: 0.88rem !important;
+}
+
+.modal-action-bar {
+  padding: 12px 18px !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+.modal-action-bar .btn {
+  padding: 9px 16px !important;
+  font-size: 0.86rem !important;
+  border-radius: 9px !important;
+}
+
 /* ==================== EDITORIAL CINEMA HERO REDESIGN ==================== */
 .hero-editorial {
   position: relative;

@@ -154,6 +154,10 @@ export function AdminDashboardPage({
   const [newGear, setNewGear] = useState('');
   const [newBioEn, setNewBioEn] = useState('');
   const [newCoverUrl, setNewCoverUrl] = useState('');
+  const [newInstagram, setNewInstagram] = useState('');
+  const [newTiktok, setNewTiktok] = useState('');
+  const [newYoutube, setNewYoutube] = useState('');
+  const [newFacebook, setNewFacebook] = useState('');
   const [newVerified, setNewVerified] = useState(true);
   const [creating, setCreating] = useState(false);
 
@@ -485,6 +489,12 @@ export function AdminDashboardPage({
           gear: newGear.trim(),
           bioEn: newBioEn.trim() || undefined,
           coverUrl: newCoverUrl.trim() || undefined,
+          socials: {
+            instagram: newInstagram.trim(),
+            tiktok: newTiktok.trim(),
+            youtube: newYoutube.trim(),
+            facebook: newFacebook.trim()
+          },
           verified: newVerified
         })
       });
@@ -496,6 +506,10 @@ export function AdminDashboardPage({
       setNewGear('');
       setNewBioEn('');
       setNewCoverUrl('');
+      setNewInstagram('');
+      setNewTiktok('');
+      setNewYoutube('');
+      setNewFacebook('');
       setNewRate('180');
       setNewVerified(true);
       onCreatorsChanged?.();
@@ -1136,6 +1150,34 @@ export function AdminDashboardPage({
                     placeholder="Cover image URL (optional)"
                     value={newCoverUrl}
                     onChange={(e) => setNewCoverUrl(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    type="url"
+                    placeholder="Instagram URL (optional, https://...)"
+                    value={newInstagram}
+                    onChange={(e) => setNewInstagram(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    type="url"
+                    placeholder="TikTok URL (optional, https://...)"
+                    value={newTiktok}
+                    onChange={(e) => setNewTiktok(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    type="url"
+                    placeholder="YouTube URL (optional, https://...)"
+                    value={newYoutube}
+                    onChange={(e) => setNewYoutube(e.target.value)}
+                  />
+                  <input
+                    className="form-control"
+                    type="url"
+                    placeholder="Facebook URL (optional, https://...)"
+                    value={newFacebook}
+                    onChange={(e) => setNewFacebook(e.target.value)}
                   />
                   <label className="adm-check-pill">
                     <input

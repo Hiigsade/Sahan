@@ -1253,6 +1253,22 @@ function sanitizeHttpUrl(raw) {
   }
 }
 
+function sanitizeSocials(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const result = {};
+  for (const key of ['instagram', 'tiktok', 'youtube', 'facebook']) {
+    const val = typeof raw[key] === 'string' ? raw[key].trim() : '';
+    if (!val) {
+      result[key] = '';
+    } else {
+      const clean = sanitizeHttpUrl(val);
+      if (!clean) return { __error: `${key} link must start with http:// or https://.` };
+      result[key] = clean;
+    }
+  }
+  return result;
+}
+
 app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 80) : '';
@@ -1283,6 +1299,10 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
     }
     if (rawCover && !sanitizeHttpUrl(rawCover)) {
       return res.status(400).json({ error: 'Cover image URL must start with http:// or https://.' });
+    }
+    const socials = sanitizeSocials(req.body.socials);
+    if (socials.__error) {
+      return res.status(400).json({ error: socials.__error });
     }
 
     const slugBase =
@@ -1316,7 +1336,8 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
         so: bioSo || bioEn || `Xirfadle sawir iyo muuqaal oo ku sugan ${city}.`
       },
       coverUrl: fallbackImg,
-      gallery: [fallbackImg]
+      gallery: [fallbackImg],
+      socials
     };
 
     let creator;
@@ -1366,6 +1387,20 @@ app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next)
         return res.status(400).json({ error: 'Rate must be a positive number up to $50,000.' });
       }
       update.rate = Math.round(numericRate);
+    }
+    if ('coverUrl' in req.body) {
+      const rawCover = typeof req.body.coverUrl === 'string' ? req.body.coverUrl.trim() : '';
+      if (rawCover && !sanitizeHttpUrl(rawCover)) {
+        return res.status(400).json({ error: 'Cover image URL must start with http:// or https://.' });
+      }
+      if (rawCover) update.coverUrl = sanitizeHttpUrl(rawCover);
+    }
+    if ('socials' in req.body) {
+      const cleanSocials = sanitizeSocials(req.body.socials);
+      if (cleanSocials.__error) {
+        return res.status(400).json({ error: cleanSocials.__error });
+      }
+      update.socials = cleanSocials;
     }
 
     if (!isDbConnected()) {
