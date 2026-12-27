@@ -32,7 +32,10 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
   const [depositMethod, setDepositMethod] = useState('Zaad');
   const [copiedDeposit, setCopiedDeposit] = useState(false);
   const [clientReviews, setClientReviews] = useState([]);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
   const closeBtnRef = useRef(null);
+  const FALLBACK_COVER = '/assets/hero-camera/frame_00.webp';
   const DEFAULT_VIDEO_URL = 'https://assets.mixkit.co/videos/41145/41145-720.mp4';
   const DEPOSIT_NUMBERS = {
     Zaad: '636249555',
@@ -57,6 +60,8 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
     setPayment('Zaad');
     setNotes('');
     setClientReviews([]);
+    setVideoFailed(false);
+    setPosterFailed(false);
     if (!creator) return;
     let cancelled = false;
     fetch(apiUrl(`/api/creators/${encodeURIComponent(creator.id)}/reviews`))
@@ -379,20 +384,37 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
           <>
             <div className="modal-content">
               <div className="modal-preview-frame modal-video-frame">
-                <video
-                  key={videoSrc}
-                  className="modal-preview-video"
-                  src={videoSrc}
-                  poster={creator.coverUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                >
-                  Your browser does not support video playback.
-                </video>
+                {videoFailed ? (
+                  <img
+                    className="modal-preview-video"
+                    src={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
+                    alt={creator.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={() => setPosterFailed(true)}
+                  />
+                ) : (
+                  <video
+                    key={videoSrc}
+                    className="modal-preview-video"
+                    src={videoSrc}
+                    poster={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onError={() => setVideoFailed(true)}
+                  >
+                    Your browser does not support video playback.
+                  </video>
+                )}
                 <span className="video-reel-badge" aria-hidden="true">
                   <span className="video-reel-dot" />
-                  {lang === 'so' ? 'Muuqaalka Shaqada' : 'Showreel Video'}
+                  {videoFailed
+                    ? lang === 'so'
+                      ? 'Sawirka Shaqada'
+                      : 'Portfolio Preview'
+                    : lang === 'so'
+                      ? 'Muuqaalka Shaqada'
+                      : 'Showreel Video'}
                 </span>
               </div>
 

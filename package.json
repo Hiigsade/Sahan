@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run build && node server.js",
+    "dev": "node dev.js",
     "dev:frontend": "vite",
     "start": "node server.js",
     "server": "node server.js",

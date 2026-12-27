@@ -1,5 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { copy } from '../data/sahanData';
+
+const FALLBACK_COVER = '/assets/hero-camera/frame_00.webp';
 
 const specialtyLabels = {
   en: {
@@ -53,6 +55,7 @@ export function getCreatorLoveCount(creator, isLiked = false) {
 
 export function CreatorCard({ creator, lang, index, onSelect, isLiked = false, onToggleLike }) {
   const cardRef = useRef(null);
+  const [imgSrc, setImgSrc] = useState(creator.coverUrl || FALLBACK_COVER);
   const t = copy[lang];
   const specLabel = specialtyLabels[lang]?.[creator.specialty] || creator.specialty;
   const loveCount = getCreatorLoveCount(creator, isLiked);
@@ -109,9 +112,12 @@ export function CreatorCard({ creator, lang, index, onSelect, isLiked = false, o
         >
           <img
             className="creator-cover"
-            src={creator.coverUrl}
+            src={imgSrc}
             alt={creator.name}
             loading="lazy"
+            onError={() => {
+              if (imgSrc !== FALLBACK_COVER) setImgSrc(FALLBACK_COVER);
+            }}
           />
           <div className="creator-cover-scrim" aria-hidden="true" />
           <div className="card-shimmer" aria-hidden="true" />

@@ -5265,7 +5265,7 @@ section {
 }
 
 .page-enter {
-  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes pageFadeIn {
@@ -6963,8 +6963,12 @@ section {
 /* Sticky Cost Estimator Sidebar */
 .ce-estimator-col {
   position: sticky;
-  top: 92px;
-  scroll-margin-top: 92px;
+  top: 96px;
+  scroll-margin-top: 96px;
+  align-self: start;
+  z-index: 10;
+  max-height: calc(100vh - 116px);
+  overflow-y: auto;
 }
 
 .ce-est-card {

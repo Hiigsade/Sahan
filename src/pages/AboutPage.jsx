@@ -80,8 +80,11 @@ const ABOUT_COPY = {
   }
 };
 
-export function AboutPage({ lang = 'en', onNavigate }) {
+export function AboutPage({ lang = 'en', onNavigate, verifiedCount = 6 }) {
   const t = ABOUT_COPY[lang] || ABOUT_COPY.en;
+  const stats = t.stats.map((st, idx) =>
+    idx === 1 ? { ...st, value: String(verifiedCount) } : st
+  );
 
   const goTo = (e, to) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -127,7 +130,7 @@ export function AboutPage({ lang = 'en', onNavigate }) {
 
       <section className="about-stats-band">
         <div className="container about-stats-grid">
-          {t.stats.map((st) => (
+          {stats.map((st) => (
             <div key={st.label} className="about-stat-item">
               <div className="about-stat-val">{st.value}</div>
               <div className="about-stat-lbl">{st.label}</div>

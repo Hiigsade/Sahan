@@ -149,7 +149,11 @@ export function App() {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const statCreators = useAnimatedNumber(heroMounted ? 40 : 0, 900);
+  const verifiedCreatorCount = useMemo(
+    () => creatorsList.filter((c) => Boolean(c.verified)).length,
+    [creatorsList]
+  );
+  const statCreators = useAnimatedNumber(heroMounted ? verifiedCreatorCount : 0, 900);
   const statHours = useAnimatedNumber(heroMounted ? 48 : 0, 900);
 
   const handleHeroMouseMove = (e) => {
@@ -288,7 +292,11 @@ export function App() {
             <div className="hero-copy">
               <div className="hero-pill hero-enter-1">
                 <span className="hero-pill-dot" aria-hidden="true" />
-                <span>{t.hero_badge}</span>
+                <span>
+                  {lang === 'en'
+                    ? `${verifiedCreatorCount} verified creators · Instant Zaad & eDahab booking`
+                    : `${verifiedCreatorCount} xirfadlayaal la hubiyay · Zaad & eDahab`}
+                </span>
               </div>
               <div
                 key={`hero-lockup-${theme}`}
@@ -332,7 +340,7 @@ export function App() {
 
               <div className="hero-stats hero-enter-4">
                 <div>
-                  <div className="stat-value">{statCreators}+</div>
+                  <div className="stat-value">{statCreators}</div>
                   <div className="stat-label">{t.stat_1_lbl}</div>
                 </div>
                 <div>
@@ -452,7 +460,9 @@ export function App() {
         )}
 
         {/* DEDICATED ABOUT PAGE */}
-        {isAboutPage && <AboutPage lang={lang} onNavigate={navigate} />}
+        {isAboutPage && (
+          <AboutPage lang={lang} onNavigate={navigate} verifiedCount={verifiedCreatorCount} />
+        )}
 
         {/* FAQ (shown on Home page) */}
         {isHomePage && (

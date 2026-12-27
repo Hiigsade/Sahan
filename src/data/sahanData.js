@@ -346,13 +346,13 @@ export const copy = {
     nav_faq: 'FAQ',
     nav_cta: 'Book a creator',
 
-    hero_badge: '40+ verified creators · Instant Zaad & eDahab booking',
+    hero_badge: 'Verified creators · Instant Zaad & eDahab booking',
     hero_title: 'Book trusted photographers and videographers in minutes.',
     hero_sub:
       'Sahan connects businesses, families, and event organizers across Hargeisa, Berbera, Burco, and Borama with experienced local creators. Compare portfolios, view clear prices, and book directly with Zaad or eDahab.',
     hero_btn_browse: 'Browse creators',
     hero_btn_plan: 'Estimate your shoot',
-    stat_1_val: '40+',
+    stat_1_val: '6',
     stat_1_lbl: 'Verified creators',
     stat_2_val: '48 hours',
     stat_2_lbl: 'Average delivery time',
@@ -460,13 +460,13 @@ export const copy = {
     nav_faq: 'Su’aalaha',
     nav_cta: 'Ballanso qof',
 
-    hero_badge: '40+ xirfadlayaal la hubiyay · Zaad & eDahab',
+    hero_badge: 'Xirfadlayaal la hubiyay · Zaad & eDahab',
     hero_title: 'Ka ballanso sawirqaadeyaal iyo filim-duubayaal la hubiyay daqiiqado gudahood.',
     hero_sub:
       'Sahan waxay ganacsiyada, qoysaska, iyo qabanqaabiyeyaasha munaasabadaha ee Hargeisa, Berbera, Burco, iyo Borama ku xirtaa xirfadlayaal la hubiyay. Isbarbar dhig shaqooyinkooda, qiimaha cad, kuna bixi Zaad ama eDahab.',
     hero_btn_browse: 'Eeg hal-abuurrada',
     hero_btn_plan: 'Qorshee duubista',
-    stat_1_val: '40+',
+    stat_1_val: '6',
     stat_1_lbl: 'Xirfadlayaal la hubiyay',
     stat_2_val: '48 saac',
     stat_2_lbl: 'Celceliska helitaanka',
