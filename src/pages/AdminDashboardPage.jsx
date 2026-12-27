@@ -1091,6 +1091,7 @@ export function AdminDashboardPage({
                   <span className="adm-role-badge">Admin only</span>
                 </div>
                 <form className="admin-add-form" onSubmit={handleAddCreator}>
+                  <div className="adm-form-section">Basic details</div>
                   <input
                     className="form-control"
                     placeholder="Creator name"
@@ -1139,6 +1140,8 @@ export function AdminDashboardPage({
                     value={newGear}
                     onChange={(e) => setNewGear(e.target.value)}
                   />
+
+                  <div className="adm-form-section">Profile &amp; media</div>
                   <input
                     className="form-control"
                     placeholder="Short bio (optional)"
@@ -1151,45 +1154,50 @@ export function AdminDashboardPage({
                     value={newCoverUrl}
                     onChange={(e) => setNewCoverUrl(e.target.value)}
                   />
+
+                  <div className="adm-form-section">Social media links (optional)</div>
                   <input
                     className="form-control"
                     type="url"
-                    placeholder="Instagram URL (optional, https://...)"
+                    placeholder="Instagram URL (https://...)"
                     value={newInstagram}
                     onChange={(e) => setNewInstagram(e.target.value)}
                   />
                   <input
                     className="form-control"
                     type="url"
-                    placeholder="TikTok URL (optional, https://...)"
+                    placeholder="TikTok URL (https://...)"
                     value={newTiktok}
                     onChange={(e) => setNewTiktok(e.target.value)}
                   />
                   <input
                     className="form-control"
                     type="url"
-                    placeholder="YouTube URL (optional, https://...)"
+                    placeholder="YouTube URL (https://...)"
                     value={newYoutube}
                     onChange={(e) => setNewYoutube(e.target.value)}
                   />
                   <input
                     className="form-control"
                     type="url"
-                    placeholder="Facebook URL (optional, https://...)"
+                    placeholder="Facebook URL (https://...)"
                     value={newFacebook}
                     onChange={(e) => setNewFacebook(e.target.value)}
                   />
-                  <label className="adm-check-pill">
-                    <input
-                      type="checkbox"
-                      checked={newVerified}
-                      onChange={(e) => setNewVerified(e.target.checked)}
-                    />
-                    <span>Mark Verified</span>
-                  </label>
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
-                    {creating ? 'Creating...' : '+ Create creator'}
-                  </button>
+
+                  <div className="adm-form-actions">
+                    <label className="adm-check-pill">
+                      <input
+                        type="checkbox"
+                        checked={newVerified}
+                        onChange={(e) => setNewVerified(e.target.checked)}
+                      />
+                      <span>Mark Verified</span>
+                    </label>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={creating}>
+                      {creating ? 'Creating...' : '+ Create creator'}
+                    </button>
+                  </div>
                 </form>
               </div>
 

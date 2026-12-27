@@ -7074,6 +7074,331 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== MODERN SAAS ADMIN POLISH (LINEAR / VERCEL STYLE) ==================== */
+[data-theme='dark'] .adm-shell {
+  background: #09090b !important;
+  color: #f4f4f5;
+}
+
+.adm-shell {
+  grid-template-columns: 236px minmax(0, 1fr) !important;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.adm-sidebar {
+  padding: 16px 12px !important;
+  border-right: 1px solid var(--border) !important;
+}
+
+[data-theme='dark'] .adm-sidebar {
+  background: #0c0c0f !important;
+  border-right-color: #1f1f25 !important;
+}
+
+.adm-sidebar-brand {
+  padding: 4px 10px 18px !important;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme='dark'] .adm-sidebar-brand {
+  border-bottom-color: #1c1c22;
+}
+
+.adm-nav {
+  padding-top: 12px;
+  gap: 16px !important;
+}
+
+.adm-nav-heading {
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em !important;
+  color: var(--muted);
+  opacity: 0.8;
+  padding: 0 10px 4px !important;
+}
+
+.adm-nav-item {
+  position: relative;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  font-size: 0.84rem !important;
+  font-weight: 500;
+  border: 1px solid transparent !important;
+}
+
+.adm-nav-item.is-active {
+  background: var(--bg) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .adm-nav-item.is-active {
+  background: #16161b !important;
+  border-color: #27272f !important;
+}
+
+.adm-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: #65a30d;
+}
+
+[data-theme='dark'] .adm-nav-item.is-active::before {
+  background: var(--lime);
+}
+
+.adm-nav-count {
+  background: var(--surface-2);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem !important;
+  font-weight: 700;
+}
+
+[data-theme='dark'] .adm-nav-count {
+  background: #1d1d24;
+  color: #a1a1aa;
+}
+
+.adm-topbar {
+  height: 58px !important;
+  padding: 0 28px !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border) !important;
+}
+
+[data-theme='dark'] .adm-topbar {
+  background: rgba(9, 9, 11, 0.82) !important;
+  border-bottom-color: #1c1c22 !important;
+}
+
+.adm-main {
+  padding: 26px 28px 44px !important;
+  max-width: 1240px;
+}
+
+.adm-page-head h1 {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.55rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+}
+
+/* Modern 4-Card KPI Grid (Replaces Old Flat Bar) */
+.adm-kpi-bar {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin-bottom: 22px !important;
+}
+
+.adm-kpi-cell {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 18px 20px !important;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+[data-theme='dark'] .adm-kpi-cell {
+  background: #101014 !important;
+  border-color: #202027 !important;
+}
+
+.adm-kpi-cell:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-hover) !important;
+}
+
+.adm-kpi-label {
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px !important;
+}
+
+.adm-kpi-value {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-size: 1.85rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin-bottom: 6px !important;
+}
+
+.adm-kpi-sub {
+  font-size: 0.76rem !important;
+  color: var(--muted);
+}
+
+/* Sleek Cards & Surfaces */
+.adm-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 20px 22px !important;
+}
+
+[data-theme='dark'] .adm-card {
+  background: #101014 !important;
+  border-color: #202027 !important;
+}
+
+.adm-card-head {
+  padding-bottom: 14px;
+  margin-bottom: 16px !important;
+  border-bottom: 1px solid var(--border);
+}
+
+[data-theme='dark'] .adm-card-head {
+  border-bottom-color: #1c1c22;
+}
+
+.adm-card-head h2 {
+  font-size: 0.96rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Refined Create Creator Form */
+.adm-form-section {
+  grid-column: 1 / -1;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.adm-form-section:first-child {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.admin-add-form {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 11px !important;
+}
+
+.admin-add-form .form-control {
+  height: 40px;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-theme='dark'] .admin-add-form .form-control {
+  background: #0b0b0e;
+  border-color: #24242c;
+}
+
+.admin-add-form .form-control:focus {
+  outline: none;
+  border-color: var(--lime-border);
+  box-shadow: 0 0 0 3px var(--lime-tint);
+}
+
+.adm-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+/* Refined Table Rows */
+.adm-compact-row,
+.adm-sys-row {
+  padding: 11px 8px !important;
+  margin: 0 -8px;
+  border-radius: 8px;
+  transition: background 0.14s ease;
+}
+
+.adm-compact-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+:root .adm-compact-row:hover {
+  background: rgba(0, 0, 0, 0.025);
+}
+
+.adm-profile-card {
+  border-radius: 10px !important;
+  border: 1px solid var(--border) !important;
+}
+
+[data-theme='dark'] .adm-profile-card {
+  background: #121216 !important;
+  border-color: #222229 !important;
+}
+
+.adm-avatar {
+  border-radius: 8px !important;
+  background: var(--lime) !important;
+  color: #09090b !important;
+  font-weight: 800;
+}
+
+.adm-role-badge {
+  border-radius: 999px !important;
+  font-size: 0.66rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em;
+  padding: 2px 8px !important;
+}
+
+/* Modern Login Screen Card */
+.admin-login-card,
+.adm-login-card {
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55) !important;
+}
+
+@media (max-width: 1080px) {
+  .adm-kpi-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .admin-add-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-kpi-bar,
+  .admin-add-form {
+    grid-template-columns: 1fr !important;
+  }
+  .adm-main {
+    padding: 18px 16px 32px !important;
+  }
+}
+
 /* ==================== GLOBAL UI/UX AUDIT FIXES (P0 / P1 / P2) ==================== */
 /* P0: Mobile drawer button & active link contrast */
 .mobile-drawer .btn-primary,
