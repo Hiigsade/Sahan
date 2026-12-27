@@ -35,7 +35,7 @@ export function Navbar({ lang, onLangChange, theme, onToggleTheme, currentPath =
   };
 
   const navItems = [
-    { path: '/creators', label: lang === 'so' ? 'Hal-abuurrada & Qiimaha' : 'Creators & Estimator' },
+    { path: '/creators', label: lang === 'so' ? 'Hal-abuurrada' : 'Creators' },
     { path: '/services', label: t.nav_categories },
     { path: '/packages', label: t.nav_packages },
     { path: '/about', label: lang === 'so' ? 'Nagu saabsan' : 'About' }

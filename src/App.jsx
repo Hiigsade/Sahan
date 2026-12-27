@@ -269,11 +269,11 @@ export function App() {
     {
       path: "/creators",
       index: "01",
-      title: lang === "so" ? "Hal-abuurrada & Qiimaha" : "Creators & Estimator",
+      title: lang === "so" ? "Hal-abuurrada" : "Creators",
       desc:
         lang === "so"
-          ? "Shaandhee xirfadlayaasha oo si toos ah u xisaabi qiimaha duubistaada."
-          : "Filter verified pros and calculate your shoot cost side by side.",
+          ? "Shaandhee sawirqaadeyaal, filim-duubayaal iyo drone pros la hubiyay."
+          : "Filter verified photographers, videographers, and drone pros across Somaliland.",
     },
     {
       path: "/services",
@@ -379,11 +379,11 @@ export function App() {
                       </span>
                     </a>
                     <a
-                      href="/estimator"
+                      href="/packages"
                       className="btn btn-outline"
-                      onClick={(e) => goTo(e, "/estimator")}
+                      onClick={(e) => goTo(e, "/packages")}
                     >
-                      {t.hero_btn_plan}
+                      {lang === "so" ? "Eeg xirmooyinka" : "View packages"}
                     </a>
                   </div>
 
