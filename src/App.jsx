@@ -498,7 +498,7 @@ export function App() {
           />
         )}
 
-        {/* DEDICATED SERVICES PAGE (9 SERVICES) */}
+        {}
         {isServicesPage && (
           <ServicesPage
             lang={lang}
