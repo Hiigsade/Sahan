@@ -32,6 +32,7 @@ function RevealSection({ id, className = "", children }) {
     </section>
   );
 }
+// pindhe
 
 export function App() {
   const [lang, setLang] = useState("en");
@@ -186,6 +187,8 @@ export function App() {
     );
   };
 
+  // pindhe
+
   const clearAddons = () => setSelectedAddons([]);
 
   const normalizedPath =
@@ -211,6 +214,8 @@ export function App() {
     );
   }
 
+  // pindhe
+
   if (
     pathname === "/login" ||
     pathname === "/login/" ||
@@ -230,6 +235,8 @@ export function App() {
       />
     );
   }
+
+  // pindhe
 
   if (
     pathname === "/admin/dashboard" ||
