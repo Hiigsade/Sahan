@@ -1310,8 +1310,9 @@ const UPLOAD_MIME_EXT = {
   'video/quicktime': 'mov'
 };
 
-// Protected file upload for creator portfolio photos/videos (from Admin computer)
-app.post('/api/admin/upload', requireAuth, requireAdmin, (req, res) => {
+// Protected file upload for creator portfolio photos/videos (from Admin computer).
+// Uses Cloudinary automatically when CLOUDINARY_CLOUD_NAME + CLOUDINARY_UPLOAD_PRESET are set.
+app.post('/api/admin/upload', requireAuth, requireAdmin, async (req, res) => {
   try {
     const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
     const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+);base64,([A-Za-z0-9+/=]+)$/);
@@ -1327,15 +1328,32 @@ app.post('/api/admin/upload', requireAuth, requireAdmin, (req, res) => {
     if (buffer.length > 20 * 1024 * 1024) {
       return res.status(400).json({ error: 'File is too large (max 20 MB per file).' });
     }
+
+    const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+    const uploadPreset = (process.env.CLOUDINARY_UPLOAD_PRESET || '').trim();
+    const mediaType = mime.startsWith('video/') ? 'video' : 'image';
+
+    if (cloudName && uploadPreset) {
+      const form = new FormData();
+      form.append('file', dataUrl);
+      form.append('upload_preset', uploadPreset);
+      const cloudRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${mediaType}/upload`,
+        { method: 'POST', body: form }
+      );
+      const cloudData = await cloudRes.json();
+      if (!cloudRes.ok || !cloudData.secure_url) {
+        return res.status(502).json({ error: cloudData?.error?.message || 'Cloudinary upload failed.' });
+      }
+      return res.status(201).json({ url: cloudData.secure_url, mediaType, provider: 'cloudinary' });
+    }
+
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
     fs.writeFileSync(path.join(uploadsDir, filename), buffer);
     const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
     const host = req.get('host');
     const url = host ? `${proto}://${host}/uploads/${filename}` : `/uploads/${filename}`;
-    return res.status(201).json({
-      url,
-      mediaType: mime.startsWith('video/') ? 'video' : 'image'
-    });
+    return res.status(201).json({ url, mediaType, provider: 'local' });
   } catch (err) {
     console.error('Upload error:', err);
     return res.status(500).json({ error: 'Could not save uploaded file.' });
@@ -1453,6 +1471,12 @@ app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next)
     }
     if (typeof req.body.gear === 'string' && req.body.gear.trim()) {
       update.gear = req.body.gear.trim().slice(0, 120);
+    }
+    if (typeof req.body.roleEn === 'string' && req.body.roleEn.trim()) {
+      update['role.en'] = req.body.roleEn.trim().slice(0, 80);
+    }
+    if (typeof req.body.bioEn === 'string' && req.body.bioEn.trim()) {
+      update['bio.en'] = req.body.bioEn.trim().slice(0, 400);
     }
     if ('city' in req.body) {
       if (!ALLOWED_CITIES.includes(req.body.city)) {

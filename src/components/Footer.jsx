@@ -180,7 +180,7 @@ export function Footer({
   const handleCityClick = (e, cityName) => {
     e.preventDefault();
     if (onFilterCity) onFilterCity(cityName);
-    if (onNavigate) onNavigate("/creators");
+    if (onNavigate) onNavigate(`/creators?city=${encodeURIComponent(cityName)}`);
   };
 
   const handleCopy = async (key, value) => {
@@ -338,7 +338,7 @@ export function Footer({
               {CITIES.map((cityName) => (
                 <li key={cityName}>
                   <a
-                    href="/creators"
+                    href={`/creators?city=${encodeURIComponent(cityName)}`}
                     onClick={(e) => handleCityClick(e, cityName)}
                   >
                     {cityName} {ft.citySuffix}

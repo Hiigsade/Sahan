@@ -44,7 +44,10 @@ export function App() {
       : "light";
   });
   const [specialty, setSpecialty] = useState("all");
-  const [city, setCity] = useState("all");
+  const [city, setCity] = useState(() => {
+    const param = new URLSearchParams(window.location.search).get("city");
+    return ["Hargeisa", "Berbera", "Burco", "Borama"].includes(param) ? param : "all";
+  });
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("recommended");
   const [onlySaved, setOnlySaved] = useState(false);
@@ -80,17 +83,30 @@ export function App() {
   }, []);
 
   const navigate = useCallback((to, { replace = false } = {}) => {
+    const [pathOnly, queryString] = String(to || "/").split("?");
     if (replace) {
       window.history.replaceState({}, "", to);
     } else {
       window.history.pushState({}, "", to);
     }
-    setPathname(to);
+    if (queryString) {
+      const cityParam = new URLSearchParams(queryString).get("city");
+      if (cityParam && ["Hargeisa", "Berbera", "Burco", "Borama"].includes(cityParam)) {
+        setCity(cityParam);
+      }
+    }
+    setPathname(pathOnly || "/");
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setPathname(window.location.pathname || "/");
+    const onPopState = () => {
+      setPathname(window.location.pathname || "/");
+      const cityParam = new URLSearchParams(window.location.search).get("city");
+      if (cityParam && ["Hargeisa", "Berbera", "Burco", "Borama"].includes(cityParam)) {
+        setCity(cityParam);
+      }
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);

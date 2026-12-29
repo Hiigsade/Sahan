@@ -277,12 +277,19 @@ export function AdminDashboardPage({
 
   // Edit Creator inline state
   const [editingId, setEditingId] = useState(null);
+  const [editMediaLink, setEditMediaLink] = useState("");
   const [editDraft, setEditDraft] = useState({
     name: "",
+    roleEn: "",
     city: "Hargeisa",
     specialty: "photography",
-    rate: "",
+    rate: "180",
     gear: "",
+    bioEn: "",
+    coverUrl: "",
+    videoUrl: "",
+    gallery: [],
+    socials: { instagram: "", tiktok: "", youtube: "", facebook: "" },
   });
 
   const showToast = (msg) => {
@@ -859,13 +866,101 @@ export function AdminDashboardPage({
 
   const startEdit = (creator) => {
     setEditingId(creator.id);
+    setEditMediaLink("");
     setEditDraft({
-      name: creator.name,
-      city: creator.city,
-      specialty: creator.specialty,
-      rate: String(creator.rate),
-      gear: creator.gear,
+      name: creator.name || "",
+      roleEn: creator.role?.en || "",
+      city: creator.city || "Hargeisa",
+      specialty: creator.specialty || "photography",
+      rate: String(creator.rate || 180),
+      gear: creator.gear || "",
+      bioEn: creator.bio?.en || "",
+      coverUrl: creator.coverUrl || "",
+      videoUrl: creator.videoUrl || "",
+      gallery: Array.isArray(creator.gallery) ? creator.gallery : [],
+      socials: {
+        instagram: creator.socials?.instagram || "",
+        tiktok: creator.socials?.tiktok || "",
+        youtube: creator.socials?.youtube || "",
+        facebook: creator.socials?.facebook || "",
+      },
     });
+  };
+
+  const handleEditCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Cover must be an image file.");
+      return;
+    }
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const compressed = await compressImageFile(file);
+      setEditDraft((d) => ({ ...d, coverUrl: compressed }));
+      showToast("Cover photo ready — click Save");
+    } catch (err) {
+      setError(err.message || "Could not process cover photo.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleEditPortfolioUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const added = [];
+      let firstVideo = "";
+      for (const file of files.slice(0, 12)) {
+        if (file.type.startsWith("image/")) {
+          const compressed = await compressImageFile(file);
+          added.push(compressed);
+        } else if (file.type.startsWith("video/")) {
+          const uploadedUrl = await uploadVideoToServer(file);
+          added.push(uploadedUrl);
+          if (!firstVideo) firstVideo = uploadedUrl;
+        }
+      }
+      if (added.length > 0) {
+        setEditDraft((d) => ({
+          ...d,
+          gallery: [...(d.gallery || []), ...added].slice(0, 12),
+          videoUrl: d.videoUrl || firstVideo,
+        }));
+        showToast(`Added ${added.length} item${added.length > 1 ? "s" : ""} — click Save`);
+      }
+    } catch (err) {
+      setError(err.message || "Could not upload media.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleEditAddMediaUrl = () => {
+    const url = editMediaLink.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      setError("Media link must start with http:// or https://");
+      return;
+    }
+    setEditDraft((d) => ({
+      ...d,
+      gallery: (d.gallery || []).includes(url)
+        ? d.gallery
+        : [...(d.gallery || []), url].slice(0, 12),
+      videoUrl:
+        isVideoMedia(url) || /youtu\.?be/i.test(url)
+          ? d.videoUrl || url
+          : d.videoUrl,
+    }));
+    setEditMediaLink("");
+    setError("");
   };
 
   const saveEdit = async (creatorId) => {
@@ -873,12 +968,18 @@ export function AdminDashboardPage({
       creatorId,
       {
         name: editDraft.name.trim(),
+        roleEn: editDraft.roleEn.trim() || undefined,
         city: editDraft.city,
         specialty: editDraft.specialty,
         rate: Number(editDraft.rate),
         gear: editDraft.gear.trim(),
+        bioEn: editDraft.bioEn.trim() || undefined,
+        coverUrl: editDraft.coverUrl.trim() || undefined,
+        videoUrl: editDraft.videoUrl.trim(),
+        gallery: editDraft.gallery || [],
+        socials: editDraft.socials,
       },
-      "Creator details saved",
+      "Creator profile & portfolio saved",
     );
     setEditingId(null);
   };
@@ -1771,6 +1872,7 @@ export function AdminDashboardPage({
                             />
                             <input
                               className="form-control"
+                              placeholder="Gear"
                               value={editDraft.gear}
                               onChange={(e) =>
                                 setEditDraft((d) => ({
@@ -1779,13 +1881,199 @@ export function AdminDashboardPage({
                                 }))
                               }
                             />
-                            <div style={{ display: "flex", gap: 8 }}>
+                            <input
+                              className="form-control"
+                              placeholder="Role (e.g. Photographer)"
+                              value={editDraft.roleEn || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  roleEn: e.target.value,
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              placeholder="Short bio"
+                              value={editDraft.bioEn || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  bioEn: e.target.value,
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              placeholder="Cover image URL or upload"
+                              value={editDraft.coverUrl || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  coverUrl: e.target.value,
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              placeholder="Showreel / YouTube URL"
+                              value={editDraft.videoUrl || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  videoUrl: e.target.value,
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              type="url"
+                              placeholder="Instagram URL"
+                              value={editDraft.socials?.instagram || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  socials: { ...d.socials, instagram: e.target.value },
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              type="url"
+                              placeholder="TikTok URL"
+                              value={editDraft.socials?.tiktok || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  socials: { ...d.socials, tiktok: e.target.value },
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              type="url"
+                              placeholder="YouTube URL"
+                              value={editDraft.socials?.youtube || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  socials: { ...d.socials, youtube: e.target.value },
+                                }))
+                              }
+                            />
+                            <input
+                              className="form-control"
+                              type="url"
+                              placeholder="Facebook URL"
+                              value={editDraft.socials?.facebook || ""}
+                              onChange={(e) =>
+                                setEditDraft((d) => ({
+                                  ...d,
+                                  socials: { ...d.socials, facebook: e.target.value },
+                                }))
+                              }
+                            />
+
+                            <div className="adm-upload-row">
+                              <label className="adm-upload-btn">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={handleEditCoverUpload}
+                                  disabled={uploadingMedia}
+                                  hidden
+                                />
+                                <span>{uploadingMedia ? "Processing..." : "Upload cover"}</span>
+                              </label>
+                              <label className="adm-upload-btn is-accent">
+                                <input
+                                  type="file"
+                                  accept="image/*,video/*"
+                                  multiple
+                                  onChange={handleEditPortfolioUpload}
+                                  disabled={uploadingMedia}
+                                  hidden
+                                />
+                                <span>
+                                  {uploadingMedia
+                                    ? "Uploading..."
+                                    : "+ Upload portfolio photos / videos"}
+                                </span>
+                              </label>
+                              <div className="adm-media-url-add">
+                                <input
+                                  className="form-control"
+                                  type="url"
+                                  placeholder="Add photo, video, or YouTube URL..."
+                                  value={editMediaLink}
+                                  onChange={(e) => setEditMediaLink(e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={handleEditAddMediaUrl}
+                                >
+                                  Add
+                                </button>
+                              </div>
+                            </div>
+
+                            {Array.isArray(editDraft.gallery) && editDraft.gallery.length > 0 && (
+                              <div className="adm-gallery-preview">
+                                {editDraft.gallery.map((item, idx) => (
+                                  <div
+                                    key={`edit-${idx}-${item.slice(0, 20)}`}
+                                    className="adm-gallery-thumb"
+                                  >
+                                    {isVideoMedia(item) ? (
+                                      <>
+                                        <video src={item} muted playsInline preload="metadata" />
+                                        <span className="adm-gallery-badge">VIDEO</span>
+                                      </>
+                                    ) : /youtu\.?be/i.test(item) ? (
+                                      <div
+                                        style={{
+                                          width: "100%",
+                                          height: "100%",
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          background: "#16161b",
+                                          color: "#c8ff1a",
+                                          fontSize: "0.7rem",
+                                          fontWeight: 700,
+                                        }}
+                                      >
+                                        YOUTUBE
+                                      </div>
+                                    ) : (
+                                      <img src={item} alt={`Slide ${idx + 1}`} />
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="adm-gallery-remove"
+                                      onClick={() =>
+                                        setEditDraft((d) => ({
+                                          ...d,
+                                          gallery: d.gallery.filter((_, i) => i !== idx),
+                                        }))
+                                      }
+                                      aria-label="Remove item"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div style={{ display: "flex", gap: 8, gridColumn: "1 / -1" }}>
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"
                                 onClick={() => saveEdit(c.id)}
                               >
-                                Save
+                                Save changes
                               </button>
                               <button
                                 type="button"

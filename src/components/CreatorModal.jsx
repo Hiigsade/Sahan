@@ -105,18 +105,32 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
     typeof url === 'string' &&
     (/\.(mp4|webm|mov)(\?|$)/i.test(url) || url.startsWith('data:video/'));
 
+  const getYouTubeEmbedUrl = (url) => {
+    if (typeof url !== 'string') return '';
+    const m = url.match(
+      /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+    );
+    return m ? `https://www.youtube.com/embed/${m[1]}?rel=0` : '';
+  };
+
+  const getSlideType = (url) => {
+    if (getYouTubeEmbedUrl(url)) return 'youtube';
+    if (isVideoItem(url)) return 'video';
+    return 'image';
+  };
+
   const mediaSlides = (() => {
     const raw = [];
-    if (creator.videoUrl) raw.push({ url: creator.videoUrl, type: 'video' });
+    if (creator.videoUrl) raw.push({ url: creator.videoUrl, type: getSlideType(creator.videoUrl) });
     if (Array.isArray(creator.gallery)) {
       for (const item of creator.gallery) {
         if (typeof item === 'string' && item.trim()) {
-          raw.push({ url: item.trim(), type: isVideoItem(item) ? 'video' : 'image' });
+          raw.push({ url: item.trim(), type: getSlideType(item.trim()) });
         }
       }
     }
     if (creator.coverUrl) raw.push({ url: creator.coverUrl, type: 'image' });
-    if (raw.length === 0) raw.push({ url: videoSrc, type: 'video' });
+    if (raw.length === 0) raw.push({ url: videoSrc, type: getSlideType(videoSrc) });
 
     const seen = new Set();
     const deduped = [];
@@ -426,7 +440,17 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
             <div className="modal-content">
               <div className="modal-portfolio-carousel">
                 <div className="modal-preview-frame modal-video-frame">
-                  {currentSlide.type === 'video' && !videoFailed ? (
+                  {currentSlide.type === 'youtube' ? (
+                    <iframe
+                      key={currentSlide.url}
+                      className="modal-preview-video"
+                      src={getYouTubeEmbedUrl(currentSlide.url)}
+                      title={`${creator.name} showreel`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      style={{ width: '100%', height: '100%', border: 'none' }}
+                    />
+                  ) : currentSlide.type === 'video' && !videoFailed ? (
                     <video
                       key={currentSlide.url}
                       className="modal-preview-video"
@@ -510,7 +534,7 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
                           setSlideIndex(idx);
                         }}
                       >
-                        {slide.type === 'video' ? (
+                        {slide.type === 'video' || slide.type === 'youtube' ? (
                           <>
                             <img
                               src={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
