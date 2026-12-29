@@ -7263,6 +7263,52 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== PROFESSIONAL SAHAN VIEWFINDER BRAND MARK ==================== */
+.sahan-brand-svg {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand:hover .sahan-brand-svg,
+.adm-brand-link:hover .sahan-brand-svg {
+  transform: scale(1.04);
+}
+
+/* Light Mode: Deep Charcoal Squircle + Sharp Lime Brackets */
+.sahan-brand-svg .sahan-mark-bg {
+  fill: #09090b;
+}
+
+.sahan-brand-svg .sahan-mark-stroke {
+  stroke: #c8ff1a;
+}
+
+.sahan-brand-svg .sahan-mark-core {
+  fill: #c8ff1a;
+}
+
+/* Dark Mode: Crisp Lime Squircle + Bold Obsidian Brackets */
+[data-theme='dark'] .sahan-brand-svg .sahan-mark-bg {
+  fill: #c8ff1a;
+}
+
+[data-theme='dark'] .sahan-brand-svg .sahan-mark-stroke {
+  stroke: #09090b;
+}
+
+[data-theme='dark'] .sahan-brand-svg .sahan-mark-core {
+  fill: #09090b;
+}
+
+/* Clean wordmark typography (solid high contrast, no harsh gradient) */
+.brand-word,
+.brand-text {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
 /* ==================== MODERN SUPPORT CHAT LAUNCHER (INTERCOM / STRIPE STYLE) ==================== */
 .ai-launcher.ai-launcher-pill {
   position: relative;
