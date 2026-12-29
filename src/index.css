@@ -8343,14 +8343,33 @@ section {
   background: var(--surface);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  color: var(--text-secondary);
+  color: #18181b !important;
+}
+
+:root .telemetry-marquee .marquee-item {
+  color: #18181b !important;
+  opacity: 0.92 !important;
+  font-weight: 600;
+}
+
+:root .telemetry-marquee .marquee-dot {
+  background: #4d7c0f !important;
 }
 
 [data-theme="dark"] .telemetry-marquee {
   background: #0b0b0d;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  color: var(--muted);
+  color: #e4e4e7 !important;
+}
+
+[data-theme="dark"] .telemetry-marquee .marquee-item {
+  color: #e4e4e7 !important;
+  opacity: 0.88 !important;
+}
+
+[data-theme="dark"] .telemetry-marquee .marquee-dot {
+  background: var(--lime) !important;
 }
 
 :root .brand-word,
