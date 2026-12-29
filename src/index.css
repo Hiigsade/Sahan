@@ -7263,6 +7263,61 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== GLOBAL GRID LINES & CURSOR GREEN AURA (ALL PAGES) ==================== */
+.global-site-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+[data-theme='dark'] .global-site-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+}
+
+.global-site-aura {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    520px circle at var(--global-gx, 50vw) var(--global-gy, 35vh),
+    rgba(132, 204, 22, 0.14),
+    transparent 65%
+  );
+  transition: background 0.08s linear;
+}
+
+[data-theme='dark'] .global-site-aura {
+  background: radial-gradient(
+    560px circle at var(--global-gx, 50vw) var(--global-gy, 35vh),
+    rgba(200, 255, 26, 0.12),
+    transparent 68%
+  );
+}
+
+main.page-enter,
+.sahan-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-editorial,
+.subpage-section,
+.home-hub-section,
+.faq-section,
+.about-page,
+.services-page,
+.packages-page {
+  background: transparent !important;
+}
+
 /* ==================== AIRBNB / BEHANCE-GRADE CREATORS GRID ==================== */
 .ce-workspace-full .ce-creators-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;

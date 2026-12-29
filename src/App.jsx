@@ -185,6 +185,15 @@ export function App() {
   );
   const statHours = useAnimatedNumber(heroMounted ? 48 : 0, 900);
 
+  useEffect(() => {
+    const onGlobalMouseMove = (e) => {
+      document.documentElement.style.setProperty("--global-gx", `${e.clientX}px`);
+      document.documentElement.style.setProperty("--global-gy", `${e.clientY}px`);
+    };
+    window.addEventListener("mousemove", onGlobalMouseMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onGlobalMouseMove);
+  }, []);
+
   const handleHeroMouseMove = (e) => {
     const el = heroRef.current;
     if (!el) return;
@@ -321,6 +330,8 @@ export function App() {
 
   return (
     <>
+      <div className="global-site-grid" aria-hidden="true" />
+      <div className="global-site-aura" aria-hidden="true" />
       <Navbar
         lang={lang}
         onLangChange={setLang}
@@ -335,13 +346,7 @@ export function App() {
         {isHomePage && (
           <>
             {/* Editorial Cinema Split Hero */}
-            <section
-              className="hero hero-editorial"
-              ref={heroRef}
-              onMouseMove={handleHeroMouseMove}
-            >
-              <div className="hero-grid-bg" aria-hidden="true" />
-              <div className="hero-aura" aria-hidden="true" />
+            <section className="hero hero-editorial" ref={heroRef}>
               <div className="container hero-editorial-grid">
                 <div className="hero-editorial-copy">
                   <h1 className="hero-editorial-title">

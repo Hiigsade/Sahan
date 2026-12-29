@@ -65,21 +65,6 @@ export function HeroShowcase({ lang = 'en' }) {
           <span className="hero-photo-meta">{current.meta[lang]}</span>
         </figcaption>
       </figure>
-
-      <div className="hero-photo-tabs" role="tablist" aria-label="Featured shoot categories">
-        {SHOWCASE_SLIDES.map((slide, idx) => (
-          <button
-            key={slide.id}
-            type="button"
-            role="tab"
-            aria-selected={idx === activeIndex}
-            className={`hero-photo-tab ${idx === activeIndex ? 'is-active' : ''}`}
-            onClick={() => setActiveIndex(idx)}
-          >
-            {slide.label[lang]}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
