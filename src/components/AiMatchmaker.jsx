@@ -2,13 +2,52 @@ import { useEffect, useRef, useState } from 'react';
 import { creators as fallbackCreators, shootPresets } from '../data/sahanData';
 import { apiUrl } from '../lib/api';
 import { VerifiedBadge } from './CreatorCard';
-import { SahanMark } from './SahanLogo';
+
+function SupportChatIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <path d="M8 9h8" />
+      <path d="M8 13h5" />
+    </svg>
+  );
+}
+
+function CloseIcon({ size = 18 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
 
 const aiCopy = {
   en: {
-    launcher: 'AI Matchmaker',
-    title: 'Sahan AI Matchmaker',
-    subtitle: 'Guided matching · Text or voice',
+    launcher: 'Chat with our team',
+    launcherShort: 'Chat',
+    title: 'Sahan Team Assistant',
+    subtitle: 'Instant replies · Text or voice',
     welcome:
       'Hi! Say hello or tell me you need a cameraman, and I will ask 3 quick questions to match you with the best Sahan creator.',
     placeholder: 'Type your message or answer...',
@@ -45,9 +84,10 @@ const aiCopy = {
     higherBudget: 'Show all budgets'
   },
   so: {
-    launcher: 'Caawiyaha AI',
-    title: 'Caawiyaha Sahan AI',
-    subtitle: 'Xulasho tallaabo-tallaabo ah · Qoraal ama cod',
+    launcher: 'La hadal kooxdayada',
+    launcherShort: 'La hadal',
+    title: 'Caawiyaha Kooxda Sahan',
+    subtitle: 'Jawaab degdeg ah · Qoraal ama cod',
     welcome:
       'Salaan! Ii soo qor "Hi waxaan rabaa cameraman" — waxaan ku weydiin doonaa 3 su\'aalood oo kooban si aan markiiba kuugu soo saaro qofka kuugu habboon.',
     placeholder: 'Qor fariintaada ama jawaabta...',
@@ -1173,8 +1213,9 @@ export function AiMatchmaker({ lang = 'en', creators: liveCreators, onSelectCrea
         <div className="ai-drawer" role="dialog" aria-label={t.title}>
           <div className="ai-header">
             <div className="ai-header-id">
-              <div className="ai-header-logo">
-                <SahanMark size={26} cutout="var(--surface-2)" />
+              <div className="ai-header-logo ai-header-logo-clean">
+                <SupportChatIcon size={18} />
+                <span className="ai-online-dot" aria-hidden="true" />
               </div>
               <div>
                 <div className="estimator-name">{t.title}</div>
@@ -1566,16 +1607,29 @@ export function AiMatchmaker({ lang = 'en', creators: liveCreators, onSelectCrea
 
       <button
         type="button"
-        className="ai-launcher"
+        className={`ai-launcher ai-launcher-pill ${open ? 'is-open' : ''}`}
         aria-expanded={open}
-        aria-label={t.launcher}
-        title={t.launcher}
+        aria-label={open ? t.closeChat : t.launcher}
+        title={open ? t.closeChat : t.launcher}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <span className="ai-launcher-icon">
-          <SahanMark size={28} />
-        </span>
-        <span className="ai-launcher-label">{t.launcher}</span>
+        {open ? (
+          <>
+            <span className="ai-launcher-icon-clean">
+              <CloseIcon size={18} />
+            </span>
+            <span className="ai-launcher-text">{lang === 'so' ? 'Xir' : 'Close'}</span>
+          </>
+        ) : (
+          <>
+            <span className="ai-launcher-icon-clean">
+              <SupportChatIcon size={18} />
+              <span className="ai-online-dot" aria-hidden="true" />
+            </span>
+            <span className="ai-launcher-text ai-label-full">{t.launcher}</span>
+            <span className="ai-launcher-text ai-label-short">{t.launcherShort}</span>
+          </>
+        )}
       </button>
     </div>
   );
