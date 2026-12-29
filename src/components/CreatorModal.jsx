@@ -34,6 +34,7 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
   const [clientReviews, setClientReviews] = useState([]);
   const [videoFailed, setVideoFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
   const closeBtnRef = useRef(null);
   const FALLBACK_COVER = '/assets/hero-camera/frame_00.webp';
   const DEFAULT_VIDEO_URL = 'https://assets.mixkit.co/videos/41145/41145-720.mp4';
@@ -62,6 +63,7 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
     setClientReviews([]);
     setVideoFailed(false);
     setPosterFailed(false);
+    setSlideIndex(0);
     if (!creator) return;
     let cancelled = false;
     fetch(apiUrl(`/api/creators/${encodeURIComponent(creator.id)}/reviews`))
@@ -99,6 +101,45 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
 
   const specLabel = specialtyLabels[lang]?.[creator.specialty] || creator.specialty;
   const videoSrc = creator.videoUrl || DEFAULT_VIDEO_URL;
+  const isVideoItem = (url) =>
+    typeof url === 'string' &&
+    (/\.(mp4|webm|mov)(\?|$)/i.test(url) || url.startsWith('data:video/'));
+
+  const mediaSlides = (() => {
+    const raw = [];
+    if (creator.videoUrl) raw.push({ url: creator.videoUrl, type: 'video' });
+    if (Array.isArray(creator.gallery)) {
+      for (const item of creator.gallery) {
+        if (typeof item === 'string' && item.trim()) {
+          raw.push({ url: item.trim(), type: isVideoItem(item) ? 'video' : 'image' });
+        }
+      }
+    }
+    if (creator.coverUrl) raw.push({ url: creator.coverUrl, type: 'image' });
+    if (raw.length === 0) raw.push({ url: videoSrc, type: 'video' });
+
+    const seen = new Set();
+    const deduped = [];
+    for (const entry of raw) {
+      if (!seen.has(entry.url)) {
+        seen.add(entry.url);
+        deduped.push(entry);
+      }
+    }
+    return deduped;
+  })();
+
+  const safeSlideIndex = slideIndex < mediaSlides.length ? slideIndex : 0;
+  const currentSlide = mediaSlides[safeSlideIndex];
+  const hasMultipleSlides = mediaSlides.length > 1;
+  const goPrevSlide = () => {
+    setVideoFailed(false);
+    setSlideIndex((prev) => (prev - 1 + mediaSlides.length) % mediaSlides.length);
+  };
+  const goNextSlide = () => {
+    setVideoFailed(false);
+    setSlideIndex((prev) => (prev + 1) % mediaSlides.length);
+  };
   const handleSlug = String(creator.id || creator.name || 'sahan')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '');
@@ -383,39 +424,114 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
         {step === 'view' ? (
           <>
             <div className="modal-content">
-              <div className="modal-preview-frame modal-video-frame">
-                {videoFailed ? (
-                  <img
-                    className="modal-preview-video"
-                    src={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
-                    alt={creator.name}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    onError={() => setPosterFailed(true)}
-                  />
-                ) : (
-                  <video
-                    key={videoSrc}
-                    className="modal-preview-video"
-                    src={videoSrc}
-                    poster={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    onError={() => setVideoFailed(true)}
-                  >
-                    Your browser does not support video playback.
-                  </video>
+              <div className="modal-portfolio-carousel">
+                <div className="modal-preview-frame modal-video-frame">
+                  {currentSlide.type === 'video' && !videoFailed ? (
+                    <video
+                      key={currentSlide.url}
+                      className="modal-preview-video"
+                      src={currentSlide.url}
+                      poster={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      onError={() => setVideoFailed(true)}
+                    >
+                      Your browser does not support video playback.
+                    </video>
+                  ) : (
+                    <img
+                      key={currentSlide.url}
+                      className="modal-preview-video"
+                      src={
+                        currentSlide.type === 'video'
+                          ? posterFailed || !creator.coverUrl
+                            ? FALLBACK_COVER
+                            : creator.coverUrl
+                          : currentSlide.url
+                      }
+                      alt={`${creator.name} portfolio ${safeSlideIndex + 1}`}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_COVER;
+                        setPosterFailed(true);
+                      }}
+                    />
+                  )}
+
+                  <span className="video-reel-badge" aria-hidden="true">
+                    <span className="video-reel-dot" />
+                    {currentSlide.type === 'video' && !videoFailed
+                      ? lang === 'so'
+                        ? 'Muuqaalka Shaqada'
+                        : 'Showreel Video'
+                      : lang === 'so'
+                        ? 'Sawirka Shaqada'
+                        : 'Portfolio Photo'}
+                  </span>
+
+                  {hasMultipleSlides && (
+                    <>
+                      <button
+                        type="button"
+                        className="portfolio-nav-btn is-prev"
+                        onClick={goPrevSlide}
+                        aria-label="Previous portfolio item"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        className="portfolio-nav-btn is-next"
+                        onClick={goNextSlide}
+                        aria-label="Next portfolio item"
+                      >
+                        ›
+                      </button>
+                      <span className="portfolio-counter-pill">
+                        {safeSlideIndex + 1} / {mediaSlides.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {hasMultipleSlides && (
+                  <div className="portfolio-thumb-strip" role="tablist" aria-label="Portfolio items">
+                    {mediaSlides.map((slide, idx) => (
+                      <button
+                        key={`${idx}-${slide.url.slice(0, 20)}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === safeSlideIndex}
+                        className={`portfolio-thumb-btn ${idx === safeSlideIndex ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setVideoFailed(false);
+                          setSlideIndex(idx);
+                        }}
+                      >
+                        {slide.type === 'video' ? (
+                          <>
+                            <img
+                              src={posterFailed || !creator.coverUrl ? FALLBACK_COVER : creator.coverUrl}
+                              alt={`Video ${idx + 1}`}
+                            />
+                            <span className="portfolio-thumb-play" aria-hidden="true">▶</span>
+                          </>
+                        ) : (
+                          <img
+                            src={slide.url}
+                            alt={`Slide ${idx + 1}`}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = FALLBACK_COVER;
+                            }}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 )}
-                <span className="video-reel-badge" aria-hidden="true">
-                  <span className="video-reel-dot" />
-                  {videoFailed
-                    ? lang === 'so'
-                      ? 'Sawirka Shaqada'
-                      : 'Portfolio Preview'
-                    : lang === 'so'
-                      ? 'Muuqaalka Shaqada'
-                      : 'Showreel Video'}
-                </span>
               </div>
 
               {/* Quick Info Grid */}

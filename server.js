@@ -26,6 +26,8 @@ import { addonOptions, shootPresets } from './src/data/sahanData.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distDir = path.join(__dirname, 'dist');
+const uploadsDir = path.join(__dirname, 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
 
 const PORT = Number(process.env.PORT || 3000);
 const MONGO_URI = process.env.MONGO_URI || '';
@@ -114,7 +116,8 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
+app.use('/uploads', express.static(uploadsDir));
 
 // Simple in-memory login rate limiter (10 attempts per 15 minutes per IP)
 const loginAttempts = new Map();
@@ -1269,6 +1272,76 @@ function sanitizeSocials(raw) {
   return result;
 }
 
+function sanitizeMediaUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/uploads/')) {
+    const safeName = path.basename(trimmed);
+    return safeName && /^[a-zA-Z0-9._-]+$/.test(safeName) ? `/uploads/${safeName}` : '';
+  }
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed.length <= 2_500_000 ? trimmed : '';
+  }
+  return sanitizeHttpUrl(trimmed);
+}
+
+function sanitizeGallery(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    const clean = sanitizeMediaUrl(item);
+    if (clean && !out.includes(clean)) {
+      out.push(clean);
+    }
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+const UPLOAD_MIME_EXT = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov'
+};
+
+// Protected file upload for creator portfolio photos/videos (from Admin computer)
+app.post('/api/admin/upload', requireAuth, requireAdmin, (req, res) => {
+  try {
+    const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
+    const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      return res.status(400).json({ error: 'Invalid file format. Please select an image or video.' });
+    }
+    const mime = match[1].toLowerCase();
+    const ext = UPLOAD_MIME_EXT[mime];
+    if (!ext) {
+      return res.status(400).json({ error: `Unsupported file type (${mime}). Use JPG, PNG, WebP, MP4, or WebM.` });
+    }
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > 20 * 1024 * 1024) {
+      return res.status(400).json({ error: 'File is too large (max 20 MB per file).' });
+    }
+    const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, filename), buffer);
+    const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+    const host = req.get('host');
+    const url = host ? `${proto}://${host}/uploads/${filename}` : `/uploads/${filename}`;
+    return res.status(201).json({
+      url,
+      mediaType: mime.startsWith('video/') ? 'video' : 'image'
+    });
+  } catch (err) {
+    console.error('Upload error:', err);
+    return res.status(500).json({ error: 'Could not save uploaded file.' });
+  }
+});
+
 app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 80) : '';
@@ -1281,6 +1354,8 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
     const bioEn = typeof req.body.bioEn === 'string' ? req.body.bioEn.trim().slice(0, 400) : '';
     const bioSo = typeof req.body.bioSo === 'string' ? req.body.bioSo.trim().slice(0, 400) : '';
     const rawCover = typeof req.body.coverUrl === 'string' ? req.body.coverUrl.trim() : '';
+    const rawVideo = typeof req.body.videoUrl === 'string' ? req.body.videoUrl.trim() : '';
+    const galleryInput = sanitizeGallery(req.body.gallery);
     const verified = Boolean(req.body.verified);
     const availableThisWeek =
       typeof req.body.availableThisWeek === 'boolean' ? req.body.availableThisWeek : true;
@@ -1297,8 +1372,11 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
     if (numericRate > 50000) {
       return res.status(400).json({ error: 'Rate must be $50,000 or less.' });
     }
-    if (rawCover && !sanitizeHttpUrl(rawCover)) {
-      return res.status(400).json({ error: 'Cover image URL must start with http:// or https://.' });
+    if (rawCover && !sanitizeMediaUrl(rawCover)) {
+      return res.status(400).json({ error: 'Cover image must be a valid image upload or http(s) URL.' });
+    }
+    if (rawVideo && !sanitizeMediaUrl(rawVideo)) {
+      return res.status(400).json({ error: 'Video URL must be a valid upload or http(s) URL.' });
     }
     const socials = sanitizeSocials(req.body.socials);
     if (socials.__error) {
@@ -1313,9 +1391,15 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
         .slice(0, 32) || 'creator';
     const slug = `${slugBase}-${Date.now().toString().slice(-4)}`;
 
+    const firstGalleryImage = galleryInput.find(
+      (u) => !/\.(mp4|webm|mov)(\?|$)/i.test(u) && !u.startsWith('data:video/')
+    );
     const fallbackImg =
-      sanitizeHttpUrl(rawCover) ||
+      sanitizeMediaUrl(rawCover) ||
+      firstGalleryImage ||
       'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80';
+    const cleanVideoUrl = sanitizeMediaUrl(rawVideo);
+    const mergedGallery = sanitizeGallery([fallbackImg, ...galleryInput]);
 
     const creatorData = {
       id: slug,
@@ -1336,7 +1420,8 @@ app.post('/api/creators', requireAuth, requireAdmin, async (req, res, next) => {
         so: bioSo || bioEn || `Xirfadle sawir iyo muuqaal oo ku sugan ${city}.`
       },
       coverUrl: fallbackImg,
-      gallery: [fallbackImg],
+      videoUrl: cleanVideoUrl,
+      gallery: mergedGallery,
       socials
     };
 
@@ -1390,10 +1475,20 @@ app.patch('/api/creators/:id', requireAuth, requireAdmin, async (req, res, next)
     }
     if ('coverUrl' in req.body) {
       const rawCover = typeof req.body.coverUrl === 'string' ? req.body.coverUrl.trim() : '';
-      if (rawCover && !sanitizeHttpUrl(rawCover)) {
-        return res.status(400).json({ error: 'Cover image URL must start with http:// or https://.' });
+      if (rawCover && !sanitizeMediaUrl(rawCover)) {
+        return res.status(400).json({ error: 'Cover image must be a valid upload or http(s) URL.' });
       }
-      if (rawCover) update.coverUrl = sanitizeHttpUrl(rawCover);
+      if (rawCover) update.coverUrl = sanitizeMediaUrl(rawCover);
+    }
+    if ('videoUrl' in req.body) {
+      const rawVideo = typeof req.body.videoUrl === 'string' ? req.body.videoUrl.trim() : '';
+      if (rawVideo && !sanitizeMediaUrl(rawVideo)) {
+        return res.status(400).json({ error: 'Video URL must be a valid upload or http(s) URL.' });
+      }
+      update.videoUrl = sanitizeMediaUrl(rawVideo);
+    }
+    if ('gallery' in req.body) {
+      update.gallery = sanitizeGallery(req.body.gallery);
     }
     if ('socials' in req.body) {
       const cleanSocials = sanitizeSocials(req.body.socials);

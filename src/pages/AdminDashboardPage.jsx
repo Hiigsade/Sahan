@@ -264,6 +264,10 @@ export function AdminDashboardPage({
   const [newGear, setNewGear] = useState("");
   const [newBioEn, setNewBioEn] = useState("");
   const [newCoverUrl, setNewCoverUrl] = useState("");
+  const [newVideoUrl, setNewVideoUrl] = useState("");
+  const [newGallery, setNewGallery] = useState([]);
+  const [newMediaLink, setNewMediaLink] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [newInstagram, setNewInstagram] = useState("");
   const [newTiktok, setNewTiktok] = useState("");
   const [newYoutube, setNewYoutube] = useState("");
@@ -640,6 +644,137 @@ export function AdminDashboardPage({
     }
   };
 
+  const isVideoMedia = (url) =>
+    typeof url === "string" &&
+    (/\.(mp4|webm|mov)(\?|$)/i.test(url) || url.startsWith("data:video/"));
+
+  const compressImageFile = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const maxDim = 1200;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read video file."));
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+
+  const uploadVideoToServer = async (file) => {
+    if (file.size > 20 * 1024 * 1024) {
+      throw new Error(`${file.name} is larger than 20 MB.`);
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    const res = await fetch(apiUrl("/api/admin/upload"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify({ dataUrl }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Video upload failed.");
+    return data.url;
+  };
+
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Cover must be an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const compressed = await compressImageFile(file);
+      setNewCoverUrl(compressed);
+      showToast("Cover photo ready");
+    } catch (err) {
+      setError(err.message || "Could not process cover photo.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handlePortfolioUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+    setUploadingMedia(true);
+    setError("");
+    try {
+      const added = [];
+      let firstVideo = "";
+      for (const file of files.slice(0, 12)) {
+        if (file.type.startsWith("image/")) {
+          const compressed = await compressImageFile(file);
+          added.push(compressed);
+        } else if (file.type.startsWith("video/")) {
+          const uploadedUrl = await uploadVideoToServer(file);
+          added.push(uploadedUrl);
+          if (!firstVideo) firstVideo = uploadedUrl;
+        }
+      }
+      if (added.length > 0) {
+        setNewGallery((prev) => [...prev, ...added].slice(0, 12));
+        if (!newCoverUrl) {
+          const firstImg = added.find((u) => !isVideoMedia(u));
+          if (firstImg) setNewCoverUrl(firstImg);
+        }
+        if (firstVideo && !newVideoUrl) setNewVideoUrl(firstVideo);
+        showToast(`Added ${added.length} portfolio item${added.length > 1 ? "s" : ""}`);
+      }
+    } catch (err) {
+      setError(err.message || "Could not upload media.");
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleAddMediaUrl = () => {
+    const url = newMediaLink.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      setError("Media link must start with http:// or https://");
+      return;
+    }
+    setNewGallery((prev) => (prev.includes(url) ? prev : [...prev, url].slice(0, 12)));
+    if (isVideoMedia(url) && !newVideoUrl) setNewVideoUrl(url);
+    if (!isVideoMedia(url) && !newCoverUrl) setNewCoverUrl(url);
+    setNewMediaLink("");
+    setError("");
+  };
+
+  const handleRemoveGalleryItem = (index) => {
+    setNewGallery((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleAddCreator = async (e) => {
     e.preventDefault();
     if (!newName.trim() || !newGear.trim() || creating) return;
@@ -661,6 +796,8 @@ export function AdminDashboardPage({
           gear: newGear.trim(),
           bioEn: newBioEn.trim() || undefined,
           coverUrl: newCoverUrl.trim() || undefined,
+          videoUrl: newVideoUrl.trim() || undefined,
+          gallery: newGallery,
           socials: {
             instagram: newInstagram.trim(),
             tiktok: newTiktok.trim(),
@@ -678,6 +815,9 @@ export function AdminDashboardPage({
       setNewGear("");
       setNewBioEn("");
       setNewCoverUrl("");
+      setNewVideoUrl("");
+      setNewGallery([]);
+      setNewMediaLink("");
       setNewInstagram("");
       setNewTiktok("");
       setNewYoutube("");
@@ -1420,10 +1560,85 @@ export function AdminDashboardPage({
                   />
                   <input
                     className="form-control"
-                    placeholder="Cover image URL (optional)"
+                    placeholder="Cover image URL (or upload below)"
                     value={newCoverUrl}
                     onChange={(e) => setNewCoverUrl(e.target.value)}
                   />
+                  <input
+                    className="form-control"
+                    placeholder="Showreel video URL (optional)"
+                    value={newVideoUrl}
+                    onChange={(e) => setNewVideoUrl(e.target.value)}
+                  />
+
+                  <div className="adm-upload-row">
+                    <label className="adm-upload-btn">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCoverUpload}
+                        disabled={uploadingMedia}
+                        hidden
+                      />
+                      <span>{uploadingMedia ? "Processing..." : "Upload cover photo"}</span>
+                    </label>
+                    <label className="adm-upload-btn is-accent">
+                      <input
+                        type="file"
+                        accept="image/*,video/*"
+                        multiple
+                        onChange={handlePortfolioUpload}
+                        disabled={uploadingMedia}
+                        hidden
+                      />
+                      <span>
+                        {uploadingMedia
+                          ? "Uploading..."
+                          : "+ Upload portfolio photos / videos"}
+                      </span>
+                    </label>
+                    <div className="adm-media-url-add">
+                      <input
+                        className="form-control"
+                        type="url"
+                        placeholder="Or paste photo/video URL..."
+                        value={newMediaLink}
+                        onChange={(e) => setNewMediaLink(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={handleAddMediaUrl}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  {newGallery.length > 0 && (
+                    <div className="adm-gallery-preview">
+                      {newGallery.map((item, idx) => (
+                        <div key={`${idx}-${item.slice(0, 24)}`} className="adm-gallery-thumb">
+                          {isVideoMedia(item) ? (
+                            <>
+                              <video src={item} muted playsInline preload="metadata" />
+                              <span className="adm-gallery-badge">VIDEO</span>
+                            </>
+                          ) : (
+                            <img src={item} alt={`Portfolio ${idx + 1}`} />
+                          )}
+                          <button
+                            type="button"
+                            className="adm-gallery-remove"
+                            onClick={() => handleRemoveGalleryItem(idx)}
+                            aria-label="Remove item"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="adm-form-section">
                     Social media links (optional)
