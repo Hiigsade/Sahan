@@ -336,6 +336,7 @@ export function App() {
           <>
             {/* Editorial Cinema Split Hero */}
             <section className="hero hero-editorial" ref={heroRef}>
+              <div className="hero-grid-bg" aria-hidden="true" />
               <div className="container hero-editorial-grid">
                 <div className="hero-editorial-copy">
                   <h1 className="hero-editorial-title">
