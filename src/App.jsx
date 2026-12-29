@@ -335,8 +335,13 @@ export function App() {
         {isHomePage && (
           <>
             {/* Editorial Cinema Split Hero */}
-            <section className="hero hero-editorial" ref={heroRef}>
+            <section
+              className="hero hero-editorial"
+              ref={heroRef}
+              onMouseMove={handleHeroMouseMove}
+            >
               <div className="hero-grid-bg" aria-hidden="true" />
+              <div className="hero-aura" aria-hidden="true" />
               <div className="container hero-editorial-grid">
                 <div className="hero-editorial-copy">
                   <h1 className="hero-editorial-title">
