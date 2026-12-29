@@ -7263,6 +7263,112 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== LOGO & AI CHAT ANIMATIONS ==================== */
+@keyframes sahanLensPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.84);
+    opacity: 0.72;
+  }
+}
+
+@keyframes sahanBracketFocus {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.91);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes aiOnlineRadar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+@keyframes aiChatLinePulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes aiIconFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+}
+
+/* Main SAHAN Viewfinder Logo */
+.sahan-brand-svg .sahan-mark-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sahanLensPulse 3.6s ease-in-out infinite;
+}
+
+.sahan-brand-svg .sahan-mark-stroke {
+  transform-box: view-box;
+  transform-origin: 20px 20px;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand:hover .sahan-brand-svg .sahan-mark-stroke,
+.adm-brand-link:hover .sahan-brand-svg .sahan-mark-stroke {
+  animation: sahanBracketFocus 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* AI Chat Launcher & Header Icon */
+.ai-launcher-pill:not(.is-open) .ai-launcher-icon-clean svg {
+  animation: aiIconFloat 3.8s ease-in-out infinite;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ai-launcher-pill:not(.is-open):hover .ai-launcher-icon-clean svg {
+  animation: none;
+  transform: translateY(-1px) scale(1.08) rotate(-6deg);
+}
+
+.ai-online-dot {
+  animation: aiOnlineRadar 2.6s ease-out infinite;
+}
+
+.ai-chat-line-1 {
+  animation: aiChatLinePulse 2.4s ease-in-out infinite;
+}
+
+.ai-chat-line-2 {
+  animation: aiChatLinePulse 2.4s ease-in-out 0.45s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sahan-brand-svg .sahan-mark-core,
+  .sahan-brand-svg .sahan-mark-stroke,
+  .ai-launcher-pill .ai-launcher-icon-clean svg,
+  .ai-online-dot,
+  .ai-chat-line-1,
+  .ai-chat-line-2 {
+    animation: none !important;
+  }
+}
+
 /* ==================== ADMIN MULTI-UPLOAD & CREATOR PORTFOLIO SLIDER ==================== */
 .adm-upload-row {
   grid-column: 1 / -1;
