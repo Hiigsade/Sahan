@@ -1276,9 +1276,11 @@ function sanitizeMediaUrl(raw) {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('/uploads/')) {
+  if (trimmed.startsWith('/api/media/') || trimmed.startsWith('/uploads/')) {
     const safeName = path.basename(trimmed);
-    return safeName && /^[a-zA-Z0-9._-]+$/.test(safeName) ? `/uploads/${safeName}` : '';
+    return safeName && /^[a-zA-Z0-9._-]+$/.test(safeName)
+      ? `${trimmed.startsWith('/api/media/') ? '/api/media/' : '/uploads/'}${safeName}`
+      : '';
   }
   if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
     return trimmed.length <= 2_500_000 ? trimmed : '';
@@ -1310,8 +1312,59 @@ const UPLOAD_MIME_EXT = {
   'video/quicktime': 'mov'
 };
 
-// Protected file upload for creator portfolio photos/videos (from Admin computer).
-// Uses Cloudinary automatically when CLOUDINARY_CLOUD_NAME + CLOUDINARY_UPLOAD_PRESET are set.
+// Permanent GridFS media streaming endpoint (supports Range requests for smooth MP4/WebM playback)
+app.get('/api/media/:id', async (req, res) => {
+  try {
+    if (!isDbConnected() || !mongoose.connection.db) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+    const id = req.params.id;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: 'Invalid media ID.' });
+    }
+    const objectId = new mongoose.Types.ObjectId(id);
+    const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+      bucketName: 'uploads'
+    });
+    const files = await bucket.find({ _id: objectId }).toArray();
+    if (!files || files.length === 0) {
+      return res.status(404).json({ error: 'Media not found.' });
+    }
+    const fileDoc = files[0];
+    const totalSize = fileDoc.length;
+    const contentType = fileDoc.contentType || fileDoc.metadata?.contentType || 'application/octet-stream';
+
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    const range = req.headers.range;
+    if (range) {
+      const parts = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+      if (Number.isNaN(start) || start >= totalSize || end >= totalSize || start > end) {
+        res.setHeader('Content-Range', `bytes */${totalSize}`);
+        return res.status(416).end();
+      }
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+      res.setHeader('Content-Length', end - start + 1);
+      bucket.openDownloadStream(objectId, { start, end: end + 1 }).pipe(res);
+      return;
+    }
+
+    res.setHeader('Content-Length', totalSize);
+    bucket.openDownloadStream(objectId).pipe(res);
+  } catch (err) {
+    console.error('Media stream error:', err);
+    if (!res.headersSent) {
+      return res.status(500).json({ error: 'Could not stream media.' });
+    }
+  }
+});
+
+// Protected file upload for creator portfolio photos/videos (saved permanently in MongoDB GridFS!)
 app.post('/api/admin/upload', requireAuth, requireAdmin, async (req, res) => {
   try {
     const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
@@ -1329,23 +1382,28 @@ app.post('/api/admin/upload', requireAuth, requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'File is too large (max 20 MB per file).' });
     }
 
-    const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
-    const uploadPreset = (process.env.CLOUDINARY_UPLOAD_PRESET || '').trim();
     const mediaType = mime.startsWith('video/') ? 'video' : 'image';
 
-    if (cloudName && uploadPreset) {
-      const form = new FormData();
-      form.append('file', dataUrl);
-      form.append('upload_preset', uploadPreset);
-      const cloudRes = await fetch(
-        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${mediaType}/upload`,
-        { method: 'POST', body: form }
-      );
-      const cloudData = await cloudRes.json();
-      if (!cloudRes.ok || !cloudData.secure_url) {
-        return res.status(502).json({ error: cloudData?.error?.message || 'Cloudinary upload failed.' });
-      }
-      return res.status(201).json({ url: cloudData.secure_url, mediaType, provider: 'cloudinary' });
+    if (isDbConnected() && mongoose.connection.db) {
+      const bucket = new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+        bucketName: 'uploads'
+      });
+      const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
+      const uploadStream = bucket.openUploadStream(filename, {
+        contentType: mime,
+        metadata: { contentType: mime, mediaType }
+      });
+      await new Promise((resolve, reject) => {
+        uploadStream.on('error', reject);
+        uploadStream.on('finish', resolve);
+        uploadStream.end(buffer);
+      });
+      const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+      const host = req.get('host');
+      const url = host
+        ? `${proto}://${host}/api/media/${uploadStream.id.toString()}`
+        : `/api/media/${uploadStream.id.toString()}`;
+      return res.status(201).json({ url, mediaType, provider: 'mongodb-gridfs' });
     }
 
     const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;

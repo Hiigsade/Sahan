@@ -121,7 +121,12 @@ export function CreatorModal({ creator, lang, onClose, isLiked = false, onToggle
 
   const mediaSlides = (() => {
     const raw = [];
-    if (creator.videoUrl) raw.push({ url: creator.videoUrl, type: getSlideType(creator.videoUrl) });
+    if (creator.videoUrl) {
+      raw.push({
+        url: creator.videoUrl,
+        type: getYouTubeEmbedUrl(creator.videoUrl) ? 'youtube' : 'video'
+      });
+    }
     if (Array.isArray(creator.gallery)) {
       for (const item of creator.gallery) {
         if (typeof item === 'string' && item.trim()) {

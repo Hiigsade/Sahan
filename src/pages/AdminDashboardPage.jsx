@@ -1659,18 +1659,6 @@ export function AdminDashboardPage({
                     value={newBioEn}
                     onChange={(e) => setNewBioEn(e.target.value)}
                   />
-                  <input
-                    className="form-control"
-                    placeholder="Cover image URL (or upload below)"
-                    value={newCoverUrl}
-                    onChange={(e) => setNewCoverUrl(e.target.value)}
-                  />
-                  <input
-                    className="form-control"
-                    placeholder="Showreel video URL (optional)"
-                    value={newVideoUrl}
-                    onChange={(e) => setNewVideoUrl(e.target.value)}
-                  />
 
                   <div className="adm-upload-row">
                     <label className="adm-upload-btn">
@@ -1698,22 +1686,6 @@ export function AdminDashboardPage({
                           : "+ Upload portfolio photos / videos"}
                       </span>
                     </label>
-                    <div className="adm-media-url-add">
-                      <input
-                        className="form-control"
-                        type="url"
-                        placeholder="Or paste photo/video URL..."
-                        value={newMediaLink}
-                        onChange={(e) => setNewMediaLink(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        onClick={handleAddMediaUrl}
-                      >
-                        Add
-                      </button>
-                    </div>
                   </div>
 
                   {newGallery.length > 0 && (
@@ -1905,28 +1877,6 @@ export function AdminDashboardPage({
                             />
                             <input
                               className="form-control"
-                              placeholder="Cover image URL or upload"
-                              value={editDraft.coverUrl || ""}
-                              onChange={(e) =>
-                                setEditDraft((d) => ({
-                                  ...d,
-                                  coverUrl: e.target.value,
-                                }))
-                              }
-                            />
-                            <input
-                              className="form-control"
-                              placeholder="Showreel / YouTube URL"
-                              value={editDraft.videoUrl || ""}
-                              onChange={(e) =>
-                                setEditDraft((d) => ({
-                                  ...d,
-                                  videoUrl: e.target.value,
-                                }))
-                              }
-                            />
-                            <input
-                              className="form-control"
                               type="url"
                               placeholder="Instagram URL"
                               value={editDraft.socials?.instagram || ""}
@@ -2000,22 +1950,6 @@ export function AdminDashboardPage({
                                     : "+ Upload portfolio photos / videos"}
                                 </span>
                               </label>
-                              <div className="adm-media-url-add">
-                                <input
-                                  className="form-control"
-                                  type="url"
-                                  placeholder="Add photo, video, or YouTube URL..."
-                                  value={editMediaLink}
-                                  onChange={(e) => setEditMediaLink(e.target.value)}
-                                />
-                                <button
-                                  type="button"
-                                  className="btn btn-outline btn-sm"
-                                  onClick={handleEditAddMediaUrl}
-                                >
-                                  Add
-                                </button>
-                              </div>
                             </div>
 
                             {Array.isArray(editDraft.gallery) && editDraft.gallery.length > 0 && (
