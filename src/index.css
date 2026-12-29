@@ -7263,6 +7263,230 @@ section {
   margin: 0 0 6px;
 }
 
+/* ==================== WORLD-CLASS CINEMA & SPRING MOTION LAYER ==================== */
+@keyframes heroRiseSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroMediaSettle {
+  0% {
+    opacity: 0;
+    transform: scale(0.965) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes aiDrawerSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalSpringIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes portfolioSlideFade {
+  0% {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes logoAuraGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 0px rgba(200, 255, 26, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(200, 255, 26, 0.36));
+  }
+}
+
+@keyframes sahanBracketSnap {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  38% {
+    transform: scale(0.86) rotate(-4deg);
+  }
+  72% {
+    transform: scale(1.06) rotate(1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* 1. Elevated Hero Choreography */
+.hero-editorial-title {
+  animation: heroRiseSpring 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+
+.hero-editorial-sub {
+  animation: heroRiseSpring 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.hero-editorial-cta {
+  animation: heroRiseSpring 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+.hero-trust-row {
+  animation: heroRiseSpring 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+.hero-photo-frame {
+  animation: heroMediaSettle 0.88s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+}
+
+.hero-photo-img.is-active {
+  animation: kenBurnsSlow 6.2s ease-out forwards;
+}
+
+/* 2. Upgraded SAHAN Viewfinder Logo Motion */
+[data-theme='dark'] .sahan-brand-svg {
+  animation: logoAuraGlow 3.8s ease-in-out infinite;
+}
+
+.brand:hover .sahan-brand-svg .sahan-mark-stroke,
+.adm-brand-link:hover .sahan-brand-svg .sahan-mark-stroke {
+  animation: sahanBracketSnap 0.52s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.brand:hover .sahan-brand-svg,
+.adm-brand-link:hover .sahan-brand-svg {
+  transform: scale(1.08);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 3. Luxury Shimmer Sweep on Primary Buttons & AI Chat Pill */
+.btn-primary,
+.ai-launcher.ai-launcher-pill {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after,
+.ai-launcher.ai-launcher-pill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.btn-primary:hover::after,
+.ai-launcher.ai-launcher-pill:hover::after {
+  animation: sheenSweep 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn:active,
+.ai-launcher.ai-launcher-pill:active {
+  transform: scale(0.965) !important;
+  transition: transform 0.1s ease !important;
+}
+
+/* 4. Spring-Physics AI Drawer, Modal & Portfolio Slider */
+.ai-drawer {
+  transform-origin: bottom right;
+  animation: aiDrawerSpring 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.modal-panel {
+  animation: modalSpringIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.modal-preview-frame .modal-preview-video {
+  animation: portfolioSlideFade 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 5. Smooth Photography Zoom on Creator Cards */
+.ce-page-clean .creator-cover {
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ce-page-clean .creator-card:hover .creator-cover {
+  transform: scale(1.055);
+}
+
+.ce-page-clean .creator-card {
+  transition: border-color 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+
+.ce-page-clean .creator-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-editorial-title,
+  .hero-editorial-sub,
+  .hero-editorial-cta,
+  .hero-trust-row,
+  .hero-photo-frame,
+  .hero-photo-img.is-active,
+  .sahan-brand-svg,
+  .ai-drawer,
+  .modal-panel,
+  .modal-preview-frame .modal-preview-video,
+  .btn-primary:hover::after,
+  .ai-launcher.ai-launcher-pill:hover::after {
+    animation: none !important;
+  }
+}
+
 /* ==================== LOGO & AI CHAT ANIMATIONS ==================== */
 @keyframes sahanLensPulse {
   0%, 100% {
