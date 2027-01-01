@@ -1,5 +1,7 @@
-export function SahanMark({ size = 32, alt = '' }) {
+// Reusable SAHAN logo component with configurable size and alternative text.
+export function SahanMark({ size = 32, alt = "" }) {
   return (
+    // Display the SAHAN logo image with the provided dimensions and accessibility settings.
     <img
       src="/sahan-logo.png"
       alt={alt}
